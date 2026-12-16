@@ -1,5 +1,5 @@
 import express from 'express';
-import { protect, adminOnly } from '../middleware/auth-middleware.js';
+import { protect, adminOnly, requirePermission } from '../middleware/auth-middleware.js';
 
 const router = express.Router();
 
@@ -11,13 +11,13 @@ router.get('/:pageId', async (req, res) => {
         const { pageId } = req.params;
         const db = req.db;
         
-        const row = await db.get('SELECT content FROM page_content WHERE page_id = ?', [pageId]);
+        const row = await db.get('SELECT content, updated_at FROM page_content WHERE page_id = ?', [pageId]);
         
         if (!row) {
-            return res.status(200).json({ sections: {} });
+            return res.status(200).json({ sections: {}, updatedAt: null });
         }
         
-        res.json({ sections: JSON.parse(row.content) });
+        res.json({ sections: JSON.parse(row.content), updatedAt: row.updated_at });
     } catch (error) {
         console.error('Error fetching page content:', error);
         res.status(500).json({ message: 'Server error fetching page content' });
@@ -27,13 +27,22 @@ router.get('/:pageId', async (req, res) => {
 // @route   PUT /api/content/:pageId
 // @desc    Update content for a specific page
 // @access  Private/Admin
-router.put('/:pageId', protect, adminOnly, async (req, res) => {
+router.put('/:pageId', protect, requirePermission('content'), async (req, res) => {
     try {
         const { pageId } = req.params;
         const { sections } = req.body;
         const db = req.db;
-        
+
+        if (!/^[a-z0-9_-]{1,40}$/i.test(pageId)) {
+            return res.status(400).json({ message: 'Invalid page name.' });
+        }
+        if (!sections || typeof sections !== 'object' || Array.isArray(sections)) {
+            return res.status(400).json({ message: 'Content must be an object of page sections.' });
+        }
         const contentStr = JSON.stringify(sections);
+        if (contentStr.length > 200000) {
+            return res.status(413).json({ message: 'This page content is too long to save (200 KB at most).' });
+        }
         
         const existing = await db.get('SELECT id FROM page_content WHERE page_id = ?', [pageId]);
         
@@ -43,7 +52,8 @@ router.put('/:pageId', protect, adminOnly, async (req, res) => {
             await db.run('INSERT INTO page_content (page_id, content) VALUES (?, ?)', [pageId, contentStr]);
         }
         
-        res.json({ message: 'Content updated successfully' });
+        const saved = await db.get('SELECT updated_at FROM page_content WHERE page_id = ?', [pageId]);
+        res.json({ message: 'Content updated successfully', updatedAt: saved?.updated_at || null });
     } catch (error) {
         console.error('Error updating page content:', error);
         res.status(500).json({ message: 'Server error updating page content' });

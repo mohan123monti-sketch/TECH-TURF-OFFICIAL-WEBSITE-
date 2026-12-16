@@ -2,16 +2,19 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tech Turf - Admin Orders</title>
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="admin-ui.css">
     <script src="admin-layout.js" defer></script>
     <script src="orders.js" defer></script>
-    <script src="/src/js/ai/nexus-ai.js" defer></script>
 </head>
 
 <body data-3d-enabled="true" class="text-white font-sans antialiased overflow-hidden">
@@ -110,12 +113,50 @@
                                 <option value="Processing" class="bg-gray-900">Processing</option>
                                 <option value="Shipped" class="bg-gray-900">Shipped</option>
                                 <option value="Delivered" class="bg-gray-900">Delivered</option>
-                                <option value="Cancelled" class="bg-gray-900">Cancelled</option>
+                                <option value="Cancelled" class="bg-gray-900" disabled>Cancelled</option>
                             </select>
                         </div>
                         <div class="flex justify-between items-center pt-6 border-t border-white/5">
                             <span class="text-sm font-bold text-gray-400 uppercase tracking-widest">Total Amount</span>
                             <span id="modal-total-price" class="text-3xl font-black text-white"></span>
+                        </div>
+                    </div>
+
+                    <!-- Cancellation -->
+                    <div id="modal-cancel-section">
+                        <!-- Shown once the order is cancelled -->
+                        <div id="modal-cancelled-info" class="hidden p-6 rounded-2xl border border-red-500/30 bg-red-500/10">
+                            <p class="text-sm font-bold text-red-400 flex items-center gap-2">
+                                <i data-lucide="ban" class="w-4 h-4"></i> Order cancelled
+                                <span id="modal-cancelled-at" class="font-mono text-xs text-red-300/70 font-normal"></span>
+                            </p>
+                            <p id="modal-cancel-reason" class="text-sm text-gray-300 mt-2"></p>
+                        </div>
+
+                        <!-- Shown for orders that can still be cancelled -->
+                        <div id="modal-cancel-actions">
+                            <button id="modal-cancel-btn" type="button" onclick="openCancelConfirm()"
+                                class="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border border-red-500/40 text-red-400 font-bold hover:bg-red-500/10 transition-all">
+                                <i data-lucide="x-circle" class="w-5 h-5"></i> Cancel Order
+                            </button>
+                            <p id="modal-cancel-blocked" class="hidden text-xs text-gray-500 text-center mt-3">
+                                Delivered orders can't be cancelled.
+                            </p>
+
+                            <div id="modal-cancel-confirm" class="hidden p-6 rounded-2xl border border-red-500/40 bg-red-500/5 space-y-4">
+                                <p class="text-sm font-bold text-white">Cancel this order?</p>
+                                <p class="text-xs text-gray-400">The order is marked Cancelled and can't be moved back to another status. The customer sees it as cancelled on their Orders page.</p>
+                                <label for="modal-cancel-reason-input" class="block text-[10px] text-gray-500 uppercase tracking-widest font-bold">Reason (optional, shown to the customer)</label>
+                                <textarea id="modal-cancel-reason-input" rows="2" maxlength="500"
+                                    placeholder="e.g. Item out of stock"
+                                    class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500/50"></textarea>
+                                <div class="flex gap-3 justify-end">
+                                    <button type="button" onclick="closeCancelConfirm()"
+                                        class="px-5 py-2 rounded-xl border border-white/10 text-gray-300 text-sm font-bold hover:bg-white/5">Keep order</button>
+                                    <button id="modal-cancel-submit" type="button" onclick="confirmCancelOrder()"
+                                        class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold disabled:opacity-50">Yes, cancel order</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

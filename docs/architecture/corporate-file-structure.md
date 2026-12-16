@@ -14,7 +14,6 @@ These files were normalized to kebab-case:
 - `frontend/aadil-portfolio.html`
 - `frontend/pages/click-sphere.html`
 - `frontend/pages/trend-hive.html`
-- `frontend/pages/nexus-ai.html`
 - `frontend/pages/product-details.html`
 - `frontend/pages/privacy-policy.html`
 - `frontend/pages/terms-of-service.html`
@@ -27,7 +26,6 @@ Utility and test scripts are now organized by purpose:
 - `backend/scripts/admin/reset-admin.js`
 - `backend/scripts/tests/test-brand.js`
 - `backend/scripts/tests/test-login-api.js`
-- `backend/scripts/tests/test-nexus.js`
 
 ## Current Standardized Backend Internal Modules
 Internal utility/middleware modules normalized to kebab-case:

@@ -6,6 +6,8 @@ import {
     updateSystemSettings,
     testEmailConfiguration,
     createBackup,
+    listBackupFiles,
+    downloadBackup,
     clearSystemCache,
     restartSystem,
     exportSystemLogs,
@@ -25,6 +27,8 @@ router.post('/test-email', protect, adminOnly, testEmailConfiguration);
 
 // Create backup
 router.post('/create-backup', protect, adminOnly, createBackup);
+router.get('/backups', protect, adminOnly, listBackupFiles);
+router.get('/backups/:filename', protect, adminOnly, downloadBackup);
 
 // Clear system cache
 router.post('/clear-cache', protect, adminOnly, clearSystemCache);

@@ -2,18 +2,42 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Product Specifications</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Product Details | Tech Turf</title>
+    <meta name="description" content="Product details, specifications, price and availability from the Tech Turf store.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Product Details | Tech Turf">
+    <meta property="og:description" content="Product details, specifications, price and availability from the Tech Turf store.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Product Details | Tech Turf">
+    <meta name="twitter:description" content="Product details, specifications, price and availability from the Tech Turf store.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Styles & Scripts -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/src/css/pages/shop-styles.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <script src="/src/js/features/product-utils.js"></script>
 </head>
 
 <body data-page="Shop" class="shop-branding">
@@ -23,13 +47,22 @@
 
     <main class="relative z-10 py-32 px-4 min-h-screen">
         <div class="shop-container">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+            <a href="/pages/products.html" class="group inline-flex items-center gap-3 text-white/50 hover:text-white transition-all mb-12 text-[10px] font-black uppercase tracking-[0.3em]">
+                <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i> All Products
+            </a>
+            <div id="product-not-found" class="iphone-glass p-12 rounded-[3rem] border border-white/5 text-center max-w-2xl mx-auto" hidden>
+                <i data-lucide="package-x" class="w-10 h-10 text-white/40 mx-auto mb-6"></i>
+                <h1 class="text-3xl font-black text-white uppercase tracking-tight mb-3" id="not-found-title">Product not found</h1>
+                <p class="text-gray-400 mb-8" id="not-found-text">This product may have been removed or the link is incorrect.</p>
+                <a href="/pages/products.html" class="inline-flex items-center gap-2 px-10 py-4 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all">Browse products</a>
+            </div>
+            <div id="product-view" class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
 
                 <!-- Product Image Gallery -->
                 <div class="sticky top-32">
                     <div
                         class="featured-card bg-white/5 border border-white/10 p-4 rounded-[40px] shadow-2xl overflow-hidden aspect-square">
-                        <img id="product-image" src="/public/images/space-bg.png" alt="Product"
+                        <img id="product-image" src="/assets/images/samples/3d-prototype.svg" alt="Product"
                             class="w-full h-full object-cover rounded-[30px] transition-transform duration-1000 hover:scale-105">
                     </div>
                 </div>
@@ -38,14 +71,14 @@
                 <div class="py-6 space-y-10">
                     <div class="space-y-4">
                         <span id="product-category"
-                            class="text-[#d2670e] font-black text-xs uppercase tracking-[0.4em]">Hardware Node</span>
+                            class="text-[#d2670e] font-black text-xs uppercase tracking-[0.4em]">Product</span>
                         <h1 id="product-name"
                             class="text-6xl md:text-7xl font-black uppercase text-white tracking-tighter leading-none">
-                            Scanning...</h1>
+                            Loading…</h1>
                     </div>
 
                     <div class="flex items-center gap-8">
-                        <span id="product-price" class="text-5xl font-black text-white">INR 0.00</span>
+                        <span id="product-price" class="text-5xl font-black text-white"></span>
                         <div id="stock-status"
                             class="flex items-center gap-2 px-4 py-2 bg-green-500/10 border border-green-500/20 text-green-500 text-[10px] font-bold uppercase tracking-widest">
                             <span id="stock-text">In Stock</span>
@@ -53,21 +86,16 @@
                     </div>
 
                     <p id="product-desc" class="text-gray-400 text-lg leading-relaxed max-w-xl">
-                        Acquiring secure data link to product specifications...
+                        Loading product details…
                     </p>
 
                     <!-- Specifications Table -->
                     <div class="iphone-glass p-8 rounded-[30px] border border-white/5 space-y-6">
                         <h3
                             class="text-white font-black text-xs uppercase tracking-widest border-b border-white/5 pb-4">
-                            Technical Manifest</h3>
+                            Specifications</h3>
                         <div id="specifications-grid" class="space-y-4">
-                            <!-- Injected via JS -->
-                            <div class="flex justify-between items-center py-2 border-b border-white/5">
-                                <span class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Model
-                                    Status</span>
-                                <span class="text-white font-medium text-sm">Verified</span>
-                            </div>
+                            <!-- Filled by the script below from the product's fields -->
                         </div>
                     </div>
 
@@ -79,9 +107,13 @@
                         </button>
                         <a href="shopping.html"
                             class="px-12 py-6 bg-white/5 border border-white/10 rounded-2xl text-white font-black text-xs uppercase tracking-widest hover:bg-white/10 transition-all flex items-center justify-center">
-                            Return to Grid
+                            Go to Shop
                         </a>
                     </div>
+                    <a id="product-enquiry-btn" href="/pages/contact.html?type=product"
+                        class="transition-link inline-flex items-center gap-2 text-white/60 hover:text-white text-xs font-black uppercase tracking-widest">
+                        <i data-lucide="message-square" class="w-4 h-4"></i> Have a question or need a bulk / custom order? Enquire about this product
+                    </a>
                 </div>
 
             </div>
@@ -92,94 +124,80 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const productId = urlParams.get('id');
+            const P = window.ttProduct;
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const productId = new URLSearchParams(window.location.search).get('id');
+            const $ = (id) => document.getElementById(id);
+
+            function showNotFound(title, text) {
+                $('product-view').hidden = true;
+                $('product-not-found').hidden = false;
+                if (title) $('not-found-title').textContent = title;
+                if (text) $('not-found-text').textContent = text;
+                if (window.lucide) lucide.createIcons();
+            }
 
             async function loadProduct() {
-                if (typeof window.API_BASE_URL === 'undefined') {
-                    setTimeout(loadProduct, 100);
-                    return;
-                }
-
-                if (!productId) {
-                    document.getElementById('product-name').textContent = 'Node Unknown';
-                    return;
-                }
-
+                if (!productId) return showNotFound();
+                let product;
                 try {
-                    const response = await fetch(`${window.API_BASE_URL}/products/${productId}`);
-                    const product = await response.json();
-
-                    document.getElementById('product-name').textContent = product.name;
-                    document.getElementById('product-desc').textContent = product.description;
-                    document.getElementById('product-price').textContent = `INR ${product.price}`;
-                    document.getElementById('product-category').textContent = product.branch || 'Corporate Tech';
-
-                    const stockCount = Number(product.stock || product.countInStock || 0);
-                    const stockStatus = document.getElementById('stock-status');
-                    const stockText = document.getElementById('stock-text');
-                    const stockDot = stockStatus.querySelector('div');
-
-                    if (stockCount > 0) {
-                        stockText.textContent = `In Stock (${stockCount})`;
-                        stockStatus.classList.remove('bg-red-500/10', 'border-red-500/20', 'text-red-500');
-                        stockStatus.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-500');
-                        stockDot.classList.remove('bg-red-500', 'shadow-[0_0_8px_#ef4444]');
-                        stockDot.classList.add('bg-green-500', 'shadow-[0_0_8px_#22c55e]');
-                    } else {
-                        stockText.textContent = 'Out of Stock';
-                        stockStatus.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-500');
-                        stockStatus.classList.add('bg-red-500/10', 'border-red-500/20', 'text-red-500');
-                        stockDot.classList.remove('bg-green-500', 'shadow-[0_0_8px_#22c55e]');
-                        stockDot.classList.add('bg-red-500', 'shadow-[0_0_8px_#ef4444]');
-                    }
-
-                    if (product.imageUrl) {
-                        document.getElementById('product-image').src = product.imageUrl;
-                    }
-
-                    // Render Specs
-                    const specGrid = document.getElementById('specifications-grid');
-                    if (product.specifications && Object.keys(product.specifications).length > 0) {
-                        specGrid.innerHTML = '';
-                        for (const [key, value] of Object.entries(product.specifications)) {
-                            const div = document.createElement('div');
-                            div.className = 'flex justify-between items-center py-2 border-b border-white/5';
-                            div.innerHTML = `
-                                <span class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">${key}</span>
-                                <span class="text-white font-medium text-sm">${value}</span>
-                            `;
-                            specGrid.appendChild(div);
-                        }
-                    }
-
-                    // Add to Cart
-                    const addToCartBtn = document.getElementById('add-to-cart-btn');
-                    if (stockCount > 0) {
-                        addToCartBtn.disabled = false;
-                        addToCartBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                        addToCartBtn.textContent = 'Add to Cart';
-                        addToCartBtn.addEventListener('click', () => {
-                            window.addToCart({
-                                name: product.name,
-                                price: product.price,
-                                imageUrl: product.imageUrl,
-                                id: product._id,
-                                branch: product.branch || product.category || 'Tech Turf'
-                            });
-                        });
-                    } else {
-                        addToCartBtn.disabled = true;
-                        addToCartBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                        addToCartBtn.textContent = 'Out of Stock';
-                    }
-
-                    if (window.lucide) lucide.createIcons();
-
+                    const response = await fetch(`${window.API_BASE_URL}/products/${encodeURIComponent(productId)}`);
+                    if (response.status === 404) return showNotFound();
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    product = await response.json();
                 } catch (err) {
-                    console.error(err);
-                    document.getElementById('product-name').textContent = 'System Error';
+                    console.error('Unable to load product:', err);
+                    return showNotFound('Product unavailable', 'We couldn\u2019t load this product right now. Please try again in a moment.');
                 }
+                if (!product || !P.isPublic(product)) return showNotFound();
+
+                document.title = `${product.name} - Tech Turf Products`;
+                $('product-name').textContent = product.name;
+                $('product-desc').textContent = product.description || '';
+                $('product-price').textContent = P.price(product);
+                $('product-category').textContent = [product.category, product.branch].filter(Boolean).join(' · ') || 'Tech Turf';
+                $('product-image').src = P.image(product);
+                $('product-image').alt = product.name;
+                $('product-image').onerror = function () { this.onerror = null; this.src = P.FALLBACK_IMAGE; };
+                $('product-enquiry-btn').href =
+                    `/pages/contact.html?type=product&subject=${encodeURIComponent('Enquiry: ' + product.name)}`;
+
+                // Availability badge
+                const st = P.status(product);
+                const badge = $('stock-status');
+                badge.className = 'flex items-center gap-2 px-4 py-2 border text-[10px] font-bold uppercase tracking-widest rounded-full';
+                badge.style.color = st.color;
+                badge.style.borderColor = st.color;
+                badge.style.background = 'rgba(0,0,0,0.3)';
+                $('stock-text').textContent = st.label;
+
+                // Specifications
+                $('specifications-grid').innerHTML = P.specs(product).map(([k, v]) => `
+                    <div class="flex justify-between items-center gap-6 py-2 border-b border-white/5">
+                        <span class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">${esc(k)}</span>
+                        <span class="text-white font-medium text-sm text-right">${esc(v)}</span>
+                    </div>`).join('');
+
+                // Add to cart
+                const addToCartBtn = $('add-to-cart-btn');
+                if (P.stockOf(product) > 0) {
+                    addToCartBtn.disabled = false;
+                    addToCartBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    addToCartBtn.addEventListener('click', () => {
+                        window.addToCart({
+                            id: product.id ?? product._id,
+                            name: product.name,
+                            price: product.price,
+                            imageUrl: P.image(product),
+                            branch: product.branch || product.category || 'Tech Turf'
+                        });
+                    });
+                } else {
+                    addToCartBtn.disabled = true;
+                    addToCartBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    addToCartBtn.textContent = 'Out of Stock';
+                }
+                if (window.lucide) lucide.createIcons();
             }
 
             loadProduct();

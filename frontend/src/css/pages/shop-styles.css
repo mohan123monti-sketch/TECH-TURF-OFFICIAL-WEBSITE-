@@ -1,6 +1,6 @@
 /* --- TECH TURF SHOP: FUTURISTIC CORPORATE IDENTITY v6.0 --- */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;700&display=swap');
+/* Fonts (Poppins, Roboto Mono) are linked from each shop page's <head> so they load in parallel, not after this file. */
 
 :root {
     /* Brand Palette */
@@ -643,4 +643,43 @@ body.shop-branding .section-head {
     #featured-section {
         padding-top: 160px;
     }
+}
+
+/* ---------- Touch screens: card buttons can't rely on hover ---------- */
+@media (hover: none) {
+    .product-card .pc-actions { transform: none !important; opacity: 1 !important; }
+    .product-card .pc-cart { position: static !important; transform: none !important; background: none !important; padding: 0 !important; }
+}
+
+/* ---------- Phones: compact 2-per-row product tiles, like shopping apps ---------- */
+@media (max-width: 767px) {
+    .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .product-card { border-radius: 14px !important; padding: 0 !important; }
+    .product-card:hover { transform: none; }
+    .product-card .pc-actions { top: 6px !important; right: 6px !important; gap: 6px !important; }
+    .product-card .pc-actions button { width: 30px !important; height: 30px !important; }
+    .product-card .pc-actions svg { width: 14px; height: 14px; }
+    .product-card .pc-body { padding: 8px 10px 10px !important; }
+    .product-card .pc-meta { font-size: 9px !important; letter-spacing: 0.04em !important; margin-bottom: 4px !important; }
+    .product-card .pc-meta > span:first-child { padding: 1px 5px !important; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .product-card h3.pc-name {
+        font-size: 13px !important; line-height: 1.25 !important; font-weight: 700 !important;
+        white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        min-height: 2.5em;
+    }
+    .product-card .pc-desc { display: none; }
+    .product-card .pc-price-label, .product-card .pc-eta { display: none; }
+    .product-card .pc-price { font-size: 15px !important; }
+    .product-card .pc-body > .flex.items-end { margin-top: 4px; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .product-card .pc-body > .flex.items-end .text-right { text-align: left; }
+    .product-card .pc-body > .flex.items-end .text-right > div { justify-content: flex-start !important; }
+    .product-card .pc-body > .flex.items-end .text-right > div { font-size: 8.5px !important; letter-spacing: 0.04em !important; margin-bottom: 0 !important; }
+    .product-card .pc-cart { position: static !important; transform: none !important; background: none !important; padding: 0 10px 10px !important; }
+    .product-card .add-to-cart-btn { padding: 8px 0 !important; border-radius: 9px !important; font-size: 9.5px !important; letter-spacing: 0.08em !important; }
+    /* the cart button moves under the details */
+    .product-card > .relative.z-10 { display: flex; flex-direction: column; }
+    .product-card .pc-media { display: contents; }
+    .product-card .pc-media > img { aspect-ratio: 1 / 1; height: auto !important; width: 100%; object-fit: cover; order: 0; }
+    .product-card .pc-body { order: 1; }
+    .product-card .pc-cart { order: 2; }
 }

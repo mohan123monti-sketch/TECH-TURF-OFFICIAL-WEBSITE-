@@ -10,7 +10,6 @@ Note: parts of this README describe an older SQL/PostgreSQL target that does not
 Tech Turf is a modular, deployable web platform with:
 - Multi-page frontend (company site + e-commerce + admin UI)
 - SQL backend API (Node.js + Express + PostgreSQL)
-- Secure Nexus AI proxy (frontend never exposes provider keys)
 
 ## Architecture
 
@@ -56,10 +55,9 @@ techturf/
 ## Frontend Notes
 
 - Modular JS architecture in `frontend/src/js`:
-  - `config.js`, `main.js`, `core/`, `features/`, `effects/`, `ai/`, `admin/`
+  - `config.js`, `main.js`, `core/`, `features/`, `effects/`, `admin/`
 - Modular CSS architecture in `frontend/src/css`:
   - `base.css`, `layout.css`, `components.css`, `pages/`
-- Nexus AI frontend now calls backend endpoint `/api/ai`
 - API base uses:
   - `window.__TECHTURF_API_BASE__` (if set)
   - or `localStorage.tt_api_base`
@@ -92,11 +90,6 @@ Base URL: `/api`
 - `GET /api/admin/users`
 - `GET /api/admin/products`
 - `GET /api/admin/orders`
-
-### Nexus AI
-- `POST /api/ai`
-  - body: `{ "message": "..." }`
-  - backend calls AI provider with server-side key
 
 ## SQL Schema
 
@@ -179,7 +172,6 @@ localStorage.setItem('tt_api_base', 'https://your-backend.onrender.com/api');
 ## Security Checklist
 
 - [x] AI key removed from frontend
-- [x] AI calls proxied through backend `/api/ai`
 - [x] JWT auth middleware in backend
 - [x] Input validation on core endpoints
 - [x] Rate limiting on `/api`
@@ -192,7 +184,6 @@ localStorage.setItem('tt_api_base', 'https://your-backend.onrender.com/api');
 - [ ] Login/register returns JWT
 - [ ] Product CRUD works with admin token
 - [ ] Order placement and status updates work
-- [ ] `/api/ai` returns responses
 - [ ] `/health` is green on Render
 - [ ] Mobile responsiveness verified
 - [ ] No console errors on critical flows

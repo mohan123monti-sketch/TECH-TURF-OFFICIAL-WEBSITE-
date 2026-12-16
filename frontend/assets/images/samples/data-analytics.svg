@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Data analytics dashboard illustration">
+<defs>
+<radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#111a2e"/><stop offset="1" stop-color="#03050a"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#3b82f6" stop-opacity=".38"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+<linearGradient id="acc" gradientUnits="userSpaceOnUse" x1="120" y1="60" x2="680" y2="440"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#grid)"/>
+<circle cx="400" cy="250" r="280" fill="url(#glow)"/>
+<rect x="120" y="70" width="560" height="360" rx="20" fill="#0b1220" fill-opacity=".92" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>
+<rect x="146" y="96" width="104" height="64" rx="12" fill="#0b1220" fill-opacity=".92" stroke="#fff" stroke-opacity=".14" stroke-width="2"/><rect x="160" y="114" width="50" height="8" rx="4" fill="#fff" fill-opacity="0.4"/><rect x="160" y="132" width="70" height="14" rx="7" fill="#fff" fill-opacity="0.85"/><rect x="266" y="96" width="104" height="64" rx="12" fill="#0b1220" fill-opacity=".92" stroke="#fff" stroke-opacity=".14" stroke-width="2"/><rect x="280" y="114" width="50" height="8" rx="4" fill="#fff" fill-opacity="0.4"/><rect x="280" y="132" width="70" height="14" rx="7" fill="#fff" fill-opacity="0.85"/><rect x="386" y="96" width="104" height="64" rx="12" fill="#0b1220" fill-opacity=".92" stroke="#fff" stroke-opacity=".14" stroke-width="2"/><rect x="400" y="114" width="50" height="8" rx="4" fill="#fff" fill-opacity="0.4"/><rect x="400" y="132" width="70" height="14" rx="7" fill="#fff" fill-opacity="0.85"/>
+<path d="M150 360 L 210 320 L 270 335 L 330 270 L 390 290 L 450 220 L 450 400 L 150 400 Z" fill="url(#acc)" fill-opacity=".25"/>
+<polyline points="150,360 210,320 270,335 330,270 390,290 450,220" fill="none" stroke="url(#acc)" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="570" cy="270" r="62" fill="none" stroke="#fff" stroke-width="22" stroke-opacity="0.08"/>
+<circle cx="570" cy="270" r="62" fill="none" stroke="url(#acc)" stroke-width="22" stroke-dasharray="270 400" transform="rotate(-90 570 270)"/>
+<text x="570" y="278" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#fff" fill-opacity="0.95" text-anchor="middle" letter-spacing="0">68%</text>
+<rect x="510" y="360" width="120" height="10" rx="5" fill="#fff" fill-opacity="0.35"/><rect x="510" y="380" width="80" height="10" rx="5" fill="#fff" fill-opacity="0.2"/>
+</svg>

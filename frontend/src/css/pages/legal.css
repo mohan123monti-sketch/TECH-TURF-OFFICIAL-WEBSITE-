@@ -1,0 +1,174 @@
+/* Legal pages: privacy, terms, cookies, disclaimer, refund & cancellation.
+   Same look as the rest of the site: centred heading, glass card, orange accents. */
+
+.tt-legal {
+    padding-top: clamp(7.5rem, 14vw, 10rem);
+    padding-bottom: clamp(4rem, 8vw, 6rem);
+}
+
+.tt-legal-hero {
+    max-width: 56rem;
+    margin: 0 auto;
+    text-align: center;
+}
+.tt-legal-hero h1 {
+    margin: 1.25rem 0 0;
+    font-size: clamp(2.2rem, 7vw, 5rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    color: #fff;
+}
+.tt-legal-updated {
+    margin-top: 1.25rem;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: #F26522;
+}
+
+/* Links between the legal documents */
+.tt-legal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 56rem;
+    margin: 2.5rem auto 0;
+}
+.tt-legal-nav a {
+    padding: 0.55rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color .2s, border-color .2s, background .2s;
+}
+.tt-legal-nav a:hover { color: #fff; border-color: rgba(242, 101, 34, 0.6); }
+.tt-legal-nav a[aria-current="page"] {
+    color: #fff;
+    border-color: #F26522;
+    background: rgba(242, 101, 34, 0.18);
+}
+
+/* The document */
+.tt-legal-doc {
+    max-width: 52rem;
+    margin: 2.5rem auto 0;
+    padding: clamp(1.5rem, 5vw, 4rem);
+    border-radius: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(5, 8, 15, 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 1rem;
+    line-height: 1.75;
+}
+.tt-legal-doc .tt-legal-lead {
+    font-size: 1.075rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+.tt-legal-doc section { scroll-margin-top: 7rem; }
+.tt-legal-doc h2 {
+    margin: 2.75rem 0 1rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: #fff;
+}
+.tt-legal-doc h3 {
+    margin: 1.75rem 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fff;
+}
+.tt-legal-doc p { margin: 0 0 1rem; }
+.tt-legal-doc ul, .tt-legal-doc ol { margin: 0 0 1.25rem; padding-left: 1.25rem; }
+.tt-legal-doc ul { list-style: disc; }
+.tt-legal-doc ol { list-style: decimal; }
+.tt-legal-doc li { margin-bottom: 0.5rem; padding-left: 0.25rem; }
+.tt-legal-doc li::marker { color: #F26522; }
+.tt-legal-doc strong { color: #fff; font-weight: 700; }
+.tt-legal-doc a {
+    color: #fb923c;
+    text-decoration: underline;
+    text-decoration-color: rgba(251, 146, 60, 0.35);
+    text-underline-offset: 3px;
+}
+.tt-legal-doc a:hover { text-decoration-color: #fb923c; }
+.tt-legal-doc code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font-size: 0.85em;
+}
+
+/* Summary box and tables */
+.tt-legal-summary {
+    margin: 1.5rem 0 0.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(242, 101, 34, 0.35);
+    background: rgba(242, 101, 34, 0.08);
+}
+.tt-legal-summary p:last-child, .tt-legal-summary ul:last-child { margin-bottom: 0; }
+.tt-legal-table-wrap { overflow-x: auto; margin: 0 0 1.5rem; }
+.tt-legal-doc table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.tt-legal-doc th, .tt-legal-doc td {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    vertical-align: top;
+}
+.tt-legal-doc th {
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.tt-legal-contact {
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+}
+.tt-legal-contact p { margin: 0.2rem 0; }
+
+.tt-legal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.3rem;
+    border-radius: 9999px;
+    border: 0;
+    background: linear-gradient(90deg, #ea580c, #fb923c);
+    color: #fff !important;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+.tt-legal-btn:hover { filter: brightness(1.08); }
+
+@media (max-width: 640px) {
+    .tt-legal-doc { font-size: 0.95rem; }
+}

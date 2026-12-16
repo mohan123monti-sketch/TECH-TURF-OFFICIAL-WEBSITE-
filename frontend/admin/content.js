@@ -690,7 +690,7 @@ async function saveEditablePageContent() {
 async function loadPosts() {
     const token = getToken();
     try {
-        const response = await fetch(`${apiBase}/blog`, {
+        const response = await fetch(`${apiBase}/blog?all=1`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
@@ -702,33 +702,47 @@ async function loadPosts() {
     }
 }
 
+let postFilter = 'all';
+const isPublished = (post) => post.status === 'published';
+const escPost = (v) => (window.ttAdmin ? window.ttAdmin.esc(v) : String(v ?? '').replace(/[&<>"']/g, ''));
+
 function renderPosts() {
     const container = document.getElementById('posts-container');
     if (!container) return;
 
-    if (posts.length === 0) {
-        container.innerHTML = '<div class="col-span-3 text-center text-gray-500 py-12">No blog posts yet</div>';
+    const counts = { all: posts.length, published: posts.filter(isPublished).length };
+    counts.draft = counts.all - counts.published;
+    document.querySelectorAll('[data-post-count]').forEach(el => { el.textContent = counts[el.dataset.postCount]; });
+    document.querySelectorAll('[data-post-filter]').forEach(el => el.classList.toggle('is-active', el.dataset.postFilter === postFilter));
+
+    const shown = posts.filter(p => postFilter === 'all' || (postFilter === 'published') === isPublished(p));
+    if (shown.length === 0) {
+        container.innerHTML = `<div class="col-span-3 text-center text-gray-500 py-12">${posts.length ? 'No posts in this list.' : 'No blog posts yet. Write one and choose Published to show it on the Blog.'}</div>`;
         return;
     }
 
-    container.innerHTML = posts.map(post => `
+    container.innerHTML = shown.map(post => `
         <div class="iphone-glass rounded-[2rem] overflow-hidden group transition-all duration-500">
             <div class="h-48 bg-white/5 relative overflow-hidden">
-                ${post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.onerror=null;this.src='/public/images/space-bg.png'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">` : `
+                ${post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.onerror=null;this.src='/public/images/space-bg.webp'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">` : `
                     <div class="absolute inset-0 flex items-center justify-center text-gray-400">No Image</div>
                 `}
-                <div class="absolute top-4 left-4">
+                <div class="absolute top-4 left-4 right-4 flex justify-between gap-2">
                     <span class="px-3 py-1 iphone-glass rounded-lg text-[10px] font-bold text-white uppercase tracking-widest border border-white/10">
-                        ${post.category || 'General'}
+                        ${escPost(post.category || 'General')}
                     </span>
+                    <span class="tt-admin-badge ${isPublished(post) ? 'tt-admin-badge-done' : 'tt-admin-badge-new'} !bg-black/70">${isPublished(post) ? 'Published' : 'Draft'}</span>
                 </div>
             </div>
             <div class="p-6">
-                <h3 class="text-lg font-bold text-white mb-2 line-clamp-1">${post.title}</h3>
-                <p class="text-sm text-gray-400 mb-6 line-clamp-2 leading-relaxed">${String(post.content || '').substring(0, 100)}...</p>
+                <h3 class="text-lg font-bold text-white mb-2 line-clamp-1">${escPost(post.title)}</h3>
+                <p class="text-sm text-gray-400 mb-6 line-clamp-2 leading-relaxed">${escPost(String(post.content || '').substring(0, 100))}...</p>
                 <div class="flex justify-between items-center pt-4 border-t border-white/5">
                     <span class="text-xs text-gray-500">${new Date(post.createdAt || post.created_at || Date.now()).toLocaleDateString()}</span>
                     <div class="flex space-x-2">
+                        <button onclick="togglePostStatus('${post._id || post.id}')" class="h-10 px-3 iphone-glass rounded-xl flex items-center justify-center text-xs font-bold text-white hover:bg-white/10 transition-all" title="${isPublished(post) ? 'Move back to drafts' : 'Make it live on the Blog'}">
+                            ${isPublished(post) ? 'Unpublish' : 'Publish'}
+                        </button>
                         <button onclick="editPost('${post._id || post.id}')" class="w-10 h-10 iphone-glass rounded-xl flex items-center justify-center text-white hover:bg-white/10 transition-all">
                             <i data-lucide="edit-3" class="w-4 h-4"></i>
                         </button>
@@ -759,9 +773,11 @@ function openPostModal(postId = null) {
         form.content.value = post.content;
         form.tags.value = Array.isArray(post.tags) ? post.tags.join(', ') : post.tags || '';
         form.imageUrl.value = post.imageUrl || '';
+        form.status.value = isPublished(post) ? 'published' : 'draft';
     } else {
         title.textContent = 'Create New Post';
         form.reset();
+        form.status.value = 'draft';
     }
 
     const previewContainer = document.getElementById('postImagePreviewContainer');
@@ -789,7 +805,7 @@ async function savePost(event) {
     const originalText = publishButton.textContent;
 
     publishButton.disabled = true;
-    publishButton.textContent = 'Publishing...';
+    publishButton.textContent = 'Saving...';
 
     const fileInput = document.getElementById('postImageUploadInput');
     let imageUrl = form.imageUrl.value;
@@ -835,7 +851,8 @@ async function savePost(event) {
         content: form.content.value,
         tags: form.tags.value.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0),
         imageUrl,
-        imageUrls
+        imageUrls,
+        status: form.status.value
     };
 
     try {
@@ -870,9 +887,37 @@ async function savePost(event) {
     }
 }
 
+async function togglePostStatus(id) {
+    const post = posts.find(p => String(p._id || p.id) === String(id));
+    if (!post) return;
+    const status = isPublished(post) ? 'draft' : 'published';
+    try {
+        const response = await fetch(`${apiBase}/blog/${id}`, {
+            method: 'PUT',
+            headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Could not change the status');
+        post.status = status;
+        renderPosts();
+        window.showToast(status === 'published' ? 'Post is live on the Blog' : 'Post moved to drafts', 'success');
+    } catch (error) {
+        window.showToast(error.message, 'error');
+    }
+}
+window.togglePostStatus = togglePostStatus;
+
+document.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-post-filter]');
+    if (!tab) return;
+    postFilter = tab.dataset.postFilter;
+    renderPosts();
+});
+
 async function deletePost(id) {
-    console.log(`[CRITICAL ACTION: POST DELETE] Requesting deletion of post ID: ${id}.`);
-    window.showToast('Deletion requested. Please check server logs for confirmation.', 'info');
+    const post = posts.find(p => String(p._id || p.id) === String(id));
+    if (!confirm(`Delete "${post ? post.title : 'this post'}"? This cannot be undone.\n\nTip: choose Unpublish to take it off the Blog but keep it.`)) return;
 
     const token = getToken();
     try {

@@ -13,10 +13,11 @@
         "script:admin:reset": "node scripts/admin/reset-admin.js",
         "script:test:brand": "node scripts/tests/test-brand.js",
         "script:test:login-api": "node scripts/tests/test-login-api.js",
-        "script:test:nexus": "node scripts/tests/test-nexus.js"
+        "script:db:sample-products": "node scripts/db/sample-products.js",
+        "script:db:sample-products:remove": "node scripts/db/sample-products.js --remove",
+        "script:db:backup": "node scripts/db/backup.js"
     },
     "dependencies": {
-        "@google/generative-ai": "^0.24.1",
         "axios": "^1.6.8",
         "bcryptjs": "^2.4.3",
         "cors": "^2.8.5",
@@ -28,6 +29,7 @@
         "node-fetch": "^3.3.2",
         "nodemailer": "^6.9.13",
         "os-utils": "^0.0.14",
+        "pdfkit": "^0.15.2",
         "socket.io": "^4.8.3",
         "sqlite": "^5.1.1",
         "sqlite3": "^5.1.7"

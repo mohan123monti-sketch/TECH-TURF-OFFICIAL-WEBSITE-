@@ -60,11 +60,6 @@ const PRESET_COMMANDS = {
         description: 'Stops process on port 3100 and restarts CRM frontend.',
         command: `${killPortCommand(3100)} & ${startInNewWindowCommand('CRM Frontend', 'C:\\HOSTING\\Final Version\\crm\\frontend', 'npm run dev')}`
     },
-    restart_nexus_site: {
-        label: 'Restart Nexus Site',
-        description: 'Stops process on port 3400 and restarts Nexus static server.',
-        command: `${killPortCommand(3400)} & ${startInNewWindowCommand('Nexus AI :3400', 'C:\\HOSTING\\Final Version\\nexus-ai-website', 'npx http-server -p 3400')}`
-    },
     restart_tt_frontend: {
         label: 'Restart Tech Turf Frontend',
         description: 'Stops process on port 3601 and restarts Tech Turf static server.',
@@ -112,7 +107,6 @@ const HEALTH_TARGETS = [
     { key: 'brand', name: 'Brand Pilot', url: 'http://localhost:3200/', restartCommandId: 'restart_brand_pilot' },
     { key: 'calander', name: 'CALANDER', url: 'http://localhost:5190/', restartCommandId: 'restart_calander' },
     { key: 'crm', name: 'CRM Frontend', url: 'http://localhost:3100/', restartCommandId: 'restart_crm_frontend' },
-    { key: 'nexus', name: 'Nexus AI Website', url: 'http://localhost:3400/', restartCommandId: 'restart_nexus_site' },
     { key: 'tt_frontend', name: 'Tech Turf Frontend', url: 'http://localhost:3601/', restartCommandId: 'restart_tt_frontend' }
 ];
 
@@ -308,7 +302,15 @@ export const getPresetCommands = async (req, res) => {
     });
 };
 
+// These run shell commands on the server, so an admin login that leaks shouldn't be enough to
+// use them on the live site. Allowed in local development, or when ALLOW_SYSTEM_COMMANDS=true.
+const systemCommandsAllowed = () =>
+    process.env.ALLOW_SYSTEM_COMMANDS === 'true' || (process.env.NODE_ENV !== 'production' && !process.env.VERCEL);
+
 export const runPresetCommand = async (req, res) => {
+    if (!systemCommandsAllowed()) {
+        return res.status(403).json({ message: 'Server commands are turned off on this server (set ALLOW_SYSTEM_COMMANDS=true to allow them).' });
+    }
     const { commandId } = req.body;
     const selected = PRESET_COMMANDS[commandId];
 

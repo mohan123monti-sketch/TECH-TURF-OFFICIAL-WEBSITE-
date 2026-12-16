@@ -1,7 +1,5 @@
 // Admin Dashboard JavaScript
-const defaultDashboardApiBase = (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.protocol.startsWith('file'))
-    ? `${window.location.origin}/api`
-    : (window.location.port === '5001' ? 'http://localhost:5001/api' : 'http://localhost:5000/api');
+const defaultDashboardApiBase = ((() => { const l = window.location, h = l.hostname; const dev = l.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local') || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(h); return !dev || l.port === '5001' ? `${l.origin}/api` : `http://${h || 'localhost'}:5001/api`; })());
 const API_BASE = window.API_BASE_URL || window.__TECHTURF_API_BASE__ || defaultDashboardApiBase;
 const API_ORIGIN = (typeof window !== 'undefined' && API_BASE.startsWith('http')) ? new URL(API_BASE, window.location.origin).origin : window.location.origin;
 
@@ -88,8 +86,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// The full dashboard is for admins and super-admins. Staff roles go to their own section.
+function dashboardRoleOk() {
+    const token = localStorage.getItem('tt_token') || localStorage.getItem('token') || '';
+    let role = null;
+    try { role = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role; } catch { /* bad token */ }
+    const staffHome = { content_manager: 'content.html', product_manager: 'products.html', support_agent: 'support.html' };
+    if (['admin', 'superadmin'].includes(role)) return true;
+    window.location.href = staffHome[role] || '/pages/login.html';
+    return false;
+}
+
 // Initialize Dashboard
 function initializeDashboard() {
+    if (!dashboardRoleOk()) return;
     setupCharts();
     loadDashboardData();
 }
@@ -242,7 +252,7 @@ function loadRecentOrders(orders) {
     
     orders.forEach(order => {
         const orderId = String(order._id || order.id || '');
-        const shortOrderId = orderId ? orderId.slice(-8) : 'N/A';
+        const shortOrderId = order.orderCode || (orderId ? orderId.slice(-8) : 'N/A');
         const orderTotal = Number(order.totalPrice || order.total_price || 0);
         const row = document.createElement('tr');
         row.className = 'border-b hover:bg-gray-50';
@@ -312,7 +322,7 @@ async function loadOrders() {
         
         orders.forEach(order => {
             const orderId = String(order._id || order.id || '');
-            const shortOrderId = orderId ? orderId.slice(-8) : 'N/A';
+            const shortOrderId = order.orderCode || (orderId ? orderId.slice(-8) : 'N/A');
             const orderTotal = Number(order.totalPrice || order.total_price || 0);
             const row = document.createElement('tr');
             const customerEmail = order.user?.email || order.userEmail || 'N/A';
@@ -362,7 +372,7 @@ async function loadInventory() {
         
         products.forEach(product => {
             const productId = product.id || product._id;
-            const imageSrc = normalizeImageUrl(product.image_url || product.imageUrl || product.image || '/public/images/space-bg.png');
+            const imageSrc = normalizeImageUrl(product.image_url || product.imageUrl || product.image || '/public/images/space-bg.webp');
             const card = document.createElement('div');
             card.className = 'bg-white rounded-lg p-4 shadow hover:shadow-lg';
             card.innerHTML = `
@@ -676,7 +686,7 @@ function viewOrder(orderId) {
         return;
     }
 
-    alert(`Order ${String(order._id || order.id).slice(-8)} | INR ${Number(order.totalPrice || 0).toFixed(2)} | ${order.status || 'Pending'}`);
+    alert(`Order ${order.orderCode || String(order._id || order.id).slice(-8)} | INR ${Number(order.totalPrice || 0).toFixed(2)} | ${order.status || 'Pending'}`);
 }
 
 function editOrder(orderId) {

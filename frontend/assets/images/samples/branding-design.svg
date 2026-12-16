@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Branding and design illustration">
+<defs>
+<radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#111a2e"/><stop offset="1" stop-color="#03050a"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#f97316" stop-opacity=".38"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+<linearGradient id="acc" gradientUnits="userSpaceOnUse" x1="120" y1="60" x2="680" y2="440"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#grid)"/>
+<circle cx="400" cy="250" r="280" fill="url(#glow)"/>
+<circle cx="400" cy="225" r="120" fill="none" stroke="url(#acc)" stroke-width="3" stroke-opacity="0.5"/>
+<path d="M250 320 C 320 90, 480 380, 550 140" fill="none" stroke="#fff" stroke-width="4"/>
+<line x1="250" y1="320" x2="320" y2="90" stroke="#fff" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round" stroke-dasharray="6 6"/><line x1="550" y1="140" x2="480" y2="380" stroke="#fff" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round" stroke-dasharray="6 6"/>
+<rect x="241" y="311" width="18" height="18" fill="#0b1220" stroke="url(#acc)" stroke-width="3"/><rect x="541" y="131" width="18" height="18" fill="#0b1220" stroke="url(#acc)" stroke-width="3"/>
+<circle cx="320" cy="90" r="8" fill="url(#acc)" stroke="none" stroke-width="0" stroke-opacity="1"/><circle cx="480" cy="380" r="8" fill="url(#acc)" stroke="none" stroke-width="0" stroke-opacity="1"/>
+<rect x="246" y="400" width="48" height="48" rx="12" fill="#3b82f6"/><rect x="310" y="400" width="48" height="48" rx="12" fill="#22d3ee"/><rect x="374" y="400" width="48" height="48" rx="12" fill="#f97316"/><rect x="438" y="400" width="48" height="48" rx="12" fill="#ec4899"/><rect x="502" y="400" width="48" height="48" rx="12" fill="#f8fafc"/>
+</svg>

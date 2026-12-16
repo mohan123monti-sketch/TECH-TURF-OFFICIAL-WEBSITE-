@@ -1,0 +1,137 @@
+/* Checkout (pages/checkout.html) on phones and small tablets.
+   The desktop layout is untouched; everything here is below 1024px. */
+
+.tt-checkout-bar { display: none; }
+
+@media (max-width: 1023px) {
+  #checkout-main {
+    padding: 92px 14px 130px !important;
+  }
+
+  #checkout-main > .shop-container { padding: 0 !important; max-width: 100% !important; }
+
+  /* Title */
+  #checkout-main header { margin-bottom: 22px !important; }
+  #checkout-main header h1 { font-size: 2.5rem !important; line-height: 0.95; letter-spacing: -0.03em; }
+  #checkout-main header p { font-size: 10px !important; letter-spacing: 0.2em !important; margin-top: 10px !important; }
+
+  #checkout-form { gap: 18px !important; }
+  #checkout-form .space-y-8 > * + * { margin-top: 18px !important; }
+
+  /* Cards */
+  .tt-co-card {
+    padding: 20px 16px !important;
+    border-radius: 22px !important;
+    position: static !important;
+  }
+  .tt-co-card-head {
+    margin-bottom: 18px !important;
+    padding-bottom: 14px !important;
+    gap: 10px !important;
+  }
+  .tt-co-card h2 { font-size: 1.15rem !important; }
+  .tt-co-card h2.mb-8 { margin-bottom: 16px !important; }
+
+  /* Shipping fields: pairs side by side, long fields full width */
+  .tt-co-fields {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 14px 10px !important;
+  }
+  .tt-co-fields > .md\:col-span-2 { grid-column: 1 / -1 !important; }
+  .tt-co-fields > div > * + * { margin-top: 6px !important; }
+
+  #checkout-form label {
+    display: block;
+    font-size: 11px !important;
+    letter-spacing: 0.06em !important;
+    color: rgba(255, 255, 255, 0.62) !important;
+  }
+
+  /* 16px text stops iPhones zooming in when a field is tapped */
+  #checkout-form input[type="text"],
+  #checkout-form input[type="tel"],
+  #checkout-form select,
+  #checkout-form textarea {
+    font-size: 16px !important;
+    padding: 12px 14px !important;
+    border-radius: 14px !important;
+    min-height: 48px;
+    min-width: 0;
+  }
+  #checkout-form textarea { min-height: 0; }
+  #checkout-form select { padding-right: 34px !important; text-overflow: ellipsis; }
+
+  #save-address { width: 20px; height: 20px; }
+  .tt-co-fields > .flex.items-center { font-size: 12px !important; letter-spacing: 0.04em !important; padding: 4px 0; }
+
+  /* Payment option */
+  .tt-co-pay {
+    padding: 14px !important;
+    border-radius: 18px !important;
+    gap: 12px;
+  }
+  .tt-co-pay > .flex { gap: 12px !important; }
+  .tt-co-pay .w-12 { width: 40px !important; height: 40px !important; flex: 0 0 auto; }
+
+  /* Summary */
+  #order-items-list { margin-bottom: 18px !important; max-height: none !important; }
+  .tt-co-summary .space-y-6 { margin-bottom: 18px !important; padding-bottom: 16px !important; }
+  .tt-co-summary .space-y-6 > * + * { margin-top: 12px !important; }
+  #promo-code { font-size: 16px !important; min-width: 0; }
+  .tt-co-summary .mb-10 { margin-bottom: 18px !important; }
+  #summary-total { font-size: 1.75rem !important; }
+  #place-order-btn {
+    display: flex !important;
+    align-items: center;
+    min-height: 52px;
+    padding: 14px 20px !important;
+    font-size: 0.95rem !important;
+    line-height: 1.2 !important;
+    border-radius: 9999px !important;
+  }
+
+  /* Room for the bottom bar under the footer */
+  body.tt-has-checkout-bar { padding-bottom: 76px; }
+
+  /* Bottom bar: total + Place Order always in reach */
+  .tt-checkout-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: rgba(7, 10, 20, 0.94);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 -12px 30px -12px rgba(0, 0, 0, 0.8);
+  }
+  .tt-checkout-bar-total { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .tt-checkout-bar-total span { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); }
+  .tt-checkout-bar-total strong { font-size: 1.15rem; font-weight: 900; color: #fff; white-space: nowrap; }
+  .tt-checkout-bar button {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 9999px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #fff;
+    background: linear-gradient(135deg, #FB5303, #ff7a2e);
+    box-shadow: 0 10px 24px -10px rgba(251, 83, 3, 0.9);
+    cursor: pointer;
+  }
+  .tt-checkout-bar button:disabled { opacity: 0.6; cursor: wait; }
+
+  /* The WhatsApp button would sit on top of the bar */
+  body.tt-has-checkout-bar #tt-whatsapp { display: none !important; }
+
+  /* Success popup */
+  #success-modal > div { padding: 32px 22px !important; border-radius: 26px !important; }
+}

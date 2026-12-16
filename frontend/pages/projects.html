@@ -2,20 +2,44 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Our Projects</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Projects | Tech Turf</title>
+    <meta name="description" content="Completed, ongoing and R&amp;D projects from Tech Turf across aerospace, AI, product development and web and software.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Projects | Tech Turf">
+    <meta property="og:description" content="Completed, ongoing and R&amp;D projects from Tech Turf across aerospace, AI, product development and web and software.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Projects | Tech Turf">
+    <meta name="twitter:description" content="Completed, ongoing and R&amp;D projects from Tech Turf across aerospace, AI, product development and web and software.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Our New Centralized Files -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <!-- Project list: edit /src/js/data/projects-data.js to add or change projects -->
+    <script src="/src/js/data/projects-data.js"></script>
+    <script src="/src/js/data/site-data.js"></script>
 </head>
-<!-- 
+<!--
   data-page="Projects" tells layout.js which nav link to highlight.
   data-3d-enabled="true" tells layout.js to load the 3D background.
 -->
@@ -29,184 +53,322 @@
     <div id="header-container"></div>
 
     <!-- Main Page Content -->
-    <main class="relative z-10 py-24 sm:py-32 px-4 mesh-gradient particle-bg">
+    <main class="relative z-10 py-24 sm:py-32 px-4">
         <div class="max-w-7xl mx-auto">
 
-            <!-- Hero Section -->
-            <div class="text-center mb-40 reveal-hidden">
-                <h1
-                    class="tt-page-hero-title text-6xl md:text-9xl font-black text-white mb-6 uppercase tracking-tighter leading-none reveal-hidden">
-                    Digital<br><span class="text-white">Portfolio</span>
+            <!-- Hero -->
+            <div class="text-center mb-24 reveal-hidden">
+                <span class="tt-chip mb-10"><i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i> Our Work</span>
+                <h1 class="tt-page-hero-title text-6xl md:text-9xl font-black text-white mb-6 uppercase tracking-tighter leading-none mt-8">
+                    Our<br><span class="text-white">Projects</span>
                 </h1>
-                <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.5em] mt-8 opacity-50 reveal-hidden"
-                    style="transition-delay: 0.2s;">
-                    Autonomous project archive v4.0 // Innovation Relay
+                <p class="text-[10px] font-black uppercase tracking-[0.5em] mt-8 reveal-hidden" style="transition-delay: 0.2s; color:#F26522;">
+                    Completed · Ongoing · Research &amp; Development
                 </p>
-                <div class="mt-20">
-                    <a href="contact.html"
-                        class="magnetic-btn transition-link inline-flex items-center px-16 py-6 bg-white text-black text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-gray-200 transition-all shadow-2xl shadow-white/10">
-                        Initiate Collaboration
-                    </a>
-                </div>
+                <p class="text-xl md:text-2xl text-white/60 max-w-3xl mx-auto mt-12 font-medium leading-relaxed reveal-hidden" style="transition-delay: 0.4s;">
+                    From research rockets to AI assistants and web platforms, here is what we have built and what we are building now.
+                </p>
             </div>
 
-            <!-- Featured Projects Section -->
-            <section>
-                <div class="text-center mb-24">
-                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-4 reveal-hidden">
-                        Archive Nodes</h2>
-                    <p id="projects-subtitle"
-                        class="text-xl text-white/60 max-w-2xl mx-auto font-medium leading-relaxed reveal-hidden"
-                        style="transition-delay: 0.2s;">
-                        Loading our latest work from the database...
-                    </p>
+            <!-- Filters -->
+            <section aria-label="Filter projects" class="mb-16">
+                <div class="tt-project-filters" role="tablist" id="project-filters"></div>
+            </section>
+
+            <!-- Project grid -->
+            <section aria-live="polite">
+                <div id="projects-container" class="tt-tiles grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+                <div id="projects-empty" class="iphone-glass p-12 rounded-[3rem] border border-white/5 text-center" hidden>
+                    <i data-lucide="folder-open" class="w-10 h-10 text-white/40 mx-auto mb-6"></i>
+                    <h3 class="text-2xl font-black text-white uppercase tracking-tight mb-3" id="projects-empty-title">Nothing here yet</h3>
+                    <p class="text-gray-400 max-w-lg mx-auto">We'll add projects in this category soon. In the meantime, have a look at our other work.</p>
                 </div>
+            </section>
 
-                <!-- 
-                  This is the container where we will dynamically inject
-                  the project cards from our backend.
-                -->
-                <div id="projects-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-
-                    <!-- Loading Skeleton -->
-                    <div
-                        class="iphone-glass flex flex-col animate-pulse rounded-[3rem] overflow-hidden border border-white/5">
-                        <div class="h-64 w-full bg-white/5"></div>
-                        <div class="p-10 flex flex-col flex-grow">
-                            <div class="h-4 bg-white/5 rounded-full w-1/4 mb-6"></div>
-                            <div class="h-8 bg-white/5 rounded-full w-3/4 mb-4"></div>
-                            <div class="h-4 bg-white/5 rounded-full w-full mb-10"></div>
-                            <div class="h-6 bg-white/5 rounded-full w-1/3 mt-auto"></div>
-                        </div>
+            <!-- CTA -->
+            <section class="mt-40 reveal-hidden">
+                <div class="iphone-glass max-w-5xl mx-auto p-12 md:p-20 rounded-[4rem] border border-white/5 shadow-3xl text-center">
+                    <h2 class="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none mb-8">Have a project<br><span class="text-white/30">in mind?</span></h2>
+                    <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-12">Tell us about your idea, or partner with us on research. We'd love to build it with you.</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-5">
+                        <a href="/pages/contact.html?type=project" class="magnetic-btn transition-link px-12 py-5 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all">Start a Project</a>
+                        <a href="/pages/contact.html?type=partnership" class="magnetic-btn transition-link iphone-glass px-12 py-5 text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-white/5 transition-all border border-white/10">Partner on R&amp;D</a>
                     </div>
-                    <!-- (More skeletons can be added for effect) -->
-
                 </div>
             </section>
         </div>
     </main>
 
+    <!-- Project details dialog -->
+    <div id="project-modal" class="tt-pm-backdrop" hidden>
+        <div class="tt-pm iphone-glass" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+            <button type="button" class="tt-pm-close" id="pm-close" aria-label="Close project details"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="tt-pm-media">
+                <div class="tt-pm-stage" id="pm-stage"></div>
+                <div class="tt-pm-thumbs" id="pm-thumbs"></div>
+            </div>
+            <div class="tt-pm-body">
+                <div class="flex flex-wrap gap-2 mb-5" id="pm-meta"></div>
+                <h2 id="pm-title" class="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter leading-none mb-6"></h2>
+                <div id="pm-description" class="space-y-4 text-gray-400 leading-relaxed mb-8"></div>
+                <div id="pm-highlights-wrap" class="mb-8">
+                    <p class="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4">Highlights</p>
+                    <ul id="pm-highlights" class="space-y-2"></ul>
+                </div>
+                <p class="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4">Technologies used</p>
+                <div id="pm-tech" class="flex flex-wrap gap-2 mb-10"></div>
+                <div class="flex flex-col sm:flex-row gap-4" id="pm-actions"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
 
-    <!-- 
-      Page-specific JavaScript to fetch and render projects.
-    -->
+    <style>
+        .tt-project-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+        .tt-filter-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.4rem; border-radius: 9999px;
+            border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.75);
+            font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; transition: all .2s; }
+        .tt-filter-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+        .tt-filter-btn[aria-selected="true"] { background: #F26522; border-color: #F26522; color: #fff; }
+        .tt-filter-count { font-size: 0.7rem; opacity: 0.7; font-weight: 700; }
+
+        .tt-project-card { display: flex; flex-direction: column; text-align: left; width: 100%; border-radius: 2.5rem; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06); transition: transform .3s, border-color .3s; }
+        .tt-project-card:hover, .tt-project-card:focus-visible { transform: translateY(-4px); border-color: rgba(242,101,34,0.5); outline: none; }
+        .tt-project-cover { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: rgba(255,255,255,0.03); }
+        .tt-project-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s; }
+        .tt-project-card:hover .tt-project-cover img { transform: scale(1.06); }
+        .tt-status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border-radius: 9999px;
+            font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
+            background: rgba(0,0,0,0.55); border: 1px solid currentColor; backdrop-filter: blur(8px); }
+        .tt-status-dot { width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: currentColor; }
+        .tt-project-cover .tt-status { position: absolute; top: 1rem; left: 1rem; }
+        .tt-media-badge { position: absolute; top: 1rem; right: 1rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem;
+            border-radius: 9999px; font-size: 0.65rem; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); backdrop-filter: blur(8px); }
+        .tt-tech { display: inline-flex; padding: 0.3rem 0.7rem; border-radius: 0.6rem; font-size: 0.7rem; font-weight: 600;
+            color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+
+        /* Details dialog */
+        .tt-pm-backdrop { position: fixed; inset: 0; z-index: 500; /* above the site header (300) and its menus (400) */ background: rgba(0,0,0,0.8); backdrop-filter: blur(16px);
+            display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .tt-pm-backdrop[hidden] { display: none; }
+        .tt-pm { position: relative; width: 100%; max-width: 72rem; max-height: calc(100vh - 2rem); overflow-y: auto; border-radius: 2.5rem;
+            border: 1px solid rgba(255,255,255,0.1); display: grid; grid-template-columns: 1fr; }
+        @media (min-width: 1024px) { .tt-pm { grid-template-columns: 1.15fr 1fr; overflow: hidden; } .tt-pm-body { overflow-y: auto; max-height: calc(100vh - 2rem); } }
+        .tt-pm-close { position: absolute; top: 1rem; right: 1rem; z-index: 2; width: 2.75rem; height: 2.75rem; border-radius: 9999px;
+            display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15); }
+        .tt-pm-close:hover { background: #F26522; }
+        .tt-pm-media { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .tt-pm-stage { aspect-ratio: 16 / 10; border-radius: 1.75rem; overflow: hidden; background: rgba(255,255,255,0.03); }
+        .tt-pm-stage img, .tt-pm-stage video, .tt-pm-stage iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+        .tt-pm-thumbs { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.25rem; }
+        .tt-pm-thumb { position: relative; flex: 0 0 6rem; aspect-ratio: 16 / 10; border-radius: 0.9rem; overflow: hidden; border: 2px solid transparent;
+            background: rgba(255,255,255,0.05); color: #fff; display: flex; align-items: center; justify-content: center; }
+        .tt-pm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .tt-pm-thumb[aria-current="true"] { border-color: #F26522; }
+        .tt-pm-body { padding: 2.5rem 2rem 2.5rem; }
+        @media (min-width: 768px) { .tt-pm-body { padding: 3.5rem 3rem 3rem 1.5rem; } }
+    </style>
+
     <script>
-        window.addEventListener('load', () => {
+        (function () {
+            // Starts with the built-in list, then switches to the list managed in the admin panel.
+            let PROJECTS = window.TT_PROJECTS || [];
+            const STATUSES = window.TT_PROJECT_STATUSES || {};
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const FALLBACK_IMG = '/assets/images/samples/tech-network.svg';
 
-            /**
-             * FIX: This function waits for layout.js to be ready
-             * before trying to initialize the project list.
-             */
-            function checkLayoutReady() {
-                if (typeof window.API_BASE_URL !== 'undefined' &&
-                    typeof window.showMessage === 'function' &&
-                    typeof window.handleScrollReveal === 'function') {
-
-                    // --- SUCCESS ---
-                    // Core functions are loaded, initialize the project loader
-                    console.log("layout.js loaded. Initializing projects.");
-                    loadProjects();
-
-                } else {
-                    // --- WAIT ---
-                    // Core functions not found, re-check in 100ms
-                    console.warn("Waiting for layout.js to load...");
-                    setTimeout(checkLayoutReady, 100);
-                }
-            }
-
-            // --- Get DOM Elements ---
             const container = document.getElementById('projects-container');
-            const subtitle = document.getElementById('projects-subtitle');
+            const empty = document.getElementById('projects-empty');
+            const filtersEl = document.getElementById('project-filters');
 
-            /**
-             * Creates the HTML for a single project card
-             */
-            function createProjectCard(project) {
-                const imageUrl = project.imageUrl || '/public/images/space-bg.png';
+            // ---------- Video helpers ----------
+            function youtubeId(url) {
+                const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+                return m ? m[1] : '';
+            }
+            function videoEmbed(url) {
+                const yt = youtubeId(url);
+                if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="Project video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+                return `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
+            }
 
-                const tags = Array.isArray(project.tags) ? project.tags : [];
-                const tagsHTML = tags.map(tag =>
-                    `<span class="iphone-glass text-[8px] font-black uppercase tracking-widest text-white/40 px-3 py-1.5 rounded-lg border border-white/5">${tag}</span>`
-                ).join(' ');
+            const statusBadge = (key) => {
+                const s = STATUSES[key] || { label: key, color: '#fff' };
+                return `<span class="tt-status" style="color:${s.color}"><span class="tt-status-dot"></span><span style="color:#fff">${esc(s.label)}</span></span>`;
+            };
 
-                const card = document.createElement('div');
-                card.className = 'iphone-glass flex flex-col reveal-hidden rounded-[3rem] overflow-hidden border border-white/5 depth-shadow group hover-lift glass-reflection holographic-gradient';
-                card.innerHTML = `
-                    <div class="h-64 w-full overflow-hidden relative">
-                        <img class="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110" src="${imageUrl}" alt="${project.name}">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+            // ---------- Filters ----------
+            const FILTERS = [{ key: 'all', label: 'All Projects', icon: 'layout-grid' }]
+                .concat(Object.entries(STATUSES).map(([key, s]) => ({ key, label: key === 'rnd' ? 'R&D' : s.label, icon: s.icon })));
+            const countFor = (key) => key === 'all' ? PROJECTS.length : PROJECTS.filter(p => p.status === key).length;
+
+            let current = new URLSearchParams(location.search).get('status');
+            if (!FILTERS.some(f => f.key === current)) current = 'all';
+
+            function renderFilters() {
+                filtersEl.innerHTML = FILTERS.map(f => `
+                    <button type="button" role="tab" class="tt-filter-btn" data-filter="${f.key}" aria-selected="${f.key === current}">
+                        <i data-lucide="${f.icon}" class="w-4 h-4"></i>${esc(f.label)} <span class="tt-filter-count">${countFor(f.key)}</span>
+                    </button>`).join('');
+            }
+
+            filtersEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-filter]');
+                if (!btn) return;
+                current = btn.dataset.filter;
+                const url = new URL(location.href);
+                if (current === 'all') url.searchParams.delete('status'); else url.searchParams.set('status', current);
+                url.hash = '';
+                history.replaceState(null, '', url);
+                renderFilters();
+                renderGrid();
+            });
+
+            // ---------- Grid ----------
+            function card(p, i) {
+                const cover = (p.images && p.images[0]) || FALLBACK_IMG;
+                const tech = (p.technologies || []).slice(0, 4);
+                const more = (p.technologies || []).length - tech.length;
+                const mediaCount = (p.images || []).length;
+                return `
+                <button type="button" class="tt-project-card iphone-glass reveal-hidden" data-project="${esc(p.id)}" style="transition-delay:${(i % 3) * 0.08}s" aria-label="View details: ${esc(p.title)}">
+                    <div class="tt-project-cover">
+                        <img src="${esc(cover)}" alt="" loading="lazy" width="800" height="500">
+                        ${statusBadge(p.status)}
+                        ${p.video ? `<span class="tt-media-badge"><i data-lucide="play" class="w-3 h-3"></i> Video</span>`
+                                  : mediaCount > 1 ? `<span class="tt-media-badge"><i data-lucide="images" class="w-3 h-3"></i> ${mediaCount}</span>` : ''}
                     </div>
-                    <div class="p-10 flex flex-col flex-grow">
-                        <div class="flex-grow">
-                            <div class="flex flex-wrap gap-2 mb-8">
-                                ${tagsHTML || '<span class="iphone-glass text-[8px] font-black uppercase tracking-widest text-white/20 px-3 py-1.5 rounded-lg border border-white/5">Global Protocol</span>'}
-                            </div>
-                            <h3 class="text-2xl font-black mb-4 text-white uppercase tracking-tighter leading-tight group-hover:text-blue-400 transition-colors">${project.name}</h3>
-                            <p class="text-white/40 text-sm font-medium leading-relaxed mb-10">
-                                ${project.description}
-                            </p>
+                    <div class="p-8 flex flex-col flex-grow w-full">
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] mb-3" style="color:#F26522">${esc(p.division || '')}${p.year ? ` · ${esc(p.year)}` : ''}</p>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight leading-tight mb-3">${esc(p.title)}</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-6">${esc(p.summary)}</p>
+                        <div class="flex flex-wrap gap-2 mb-6 mt-auto">
+                            ${tech.map(t => `<span class="tt-tech">${esc(t)}</span>`).join('')}${more > 0 ? `<span class="tt-tech">+${more}</span>` : ''}
                         </div>
-                        <a href="${project.projectLink || '#'}" target="_blank" rel="noopener noreferrer" class="magnetic-btn inline-flex items-center text-[10px] font-black uppercase tracking-[0.2em] text-white/50 hover:text-white mt-auto transition-all ${!project.projectLink ? 'opacity-20 pointer-events-none' : ''}">
-                            Analyze Protocol
-                            <i data-lucide="arrow-up-right" class="w-4 h-4 ml-3 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"></i>
-                        </a>
+                        <span class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/60">View details <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
                     </div>
-                `;
-                return card;
+                </button>`;
             }
 
-            /**
-             * Fetches projects from the API and renders them
-             */
-            async function loadProjects() {
-                try {
-                    const response = await fetch(`${window.API_BASE_URL}/projects`);
-                    if (!response.ok) {
-                        throw new Error(`Failed to fetch projects: ${response.statusText}`);
-                    }
-                    const projects = await response.json();
-
-                    // Clear the loading skeleton
-                    container.innerHTML = '';
-
-                    if (projects.length === 0) {
-                        subtitle.textContent = 'No projects have been added yet. Check back soon!';
-                        return;
-                    }
-
-                    // Render each project
-                    projects.forEach((project, index) => {
-                        const card = createProjectCard(project);
-                        // Stagger the animation
-                        card.style.transitionDelay = `${index * 0.1}s`;
-                        container.appendChild(card);
-                    });
-
-                    subtitle.textContent = 'A selection of our most innovative and impactful work.';
-
-                    // Re-initialize Lucide icons for the new cards
-                    lucide.createIcons();
-
-                    // Manually trigger a scroll reveal check for the new content
-                    // We already checked this function exists in checkLayoutReady
-                    window.handleScrollReveal();
-
-
-                } catch (err) {
-                    console.error('Error loading projects:', err);
-                    container.innerHTML = '<p class="text-red-400 text-center col-span-full">Error: Could not load projects from the database.</p>';
-                    subtitle.textContent = 'There was an error loading our work.';
-                    // We also know showMessage exists
-                    window.showMessage('error', 'Could not load projects.');
+            function renderGrid() {
+                const list = current === 'all' ? PROJECTS : PROJECTS.filter(p => p.status === current);
+                container.innerHTML = list.map(card).join('');
+                empty.hidden = list.length > 0;
+                if (!list.length) {
+                    const f = FILTERS.find(x => x.key === current);
+                    document.getElementById('projects-empty-title').textContent = PROJECTS.length
+                        ? `No ${f ? f.label.toLowerCase() : ''} projects yet`.replace('r&d', 'R&D')
+                        : 'Projects coming soon';
                 }
+                refresh();
             }
 
-            // --- Initial Load ---
-            checkLayoutReady();
-        });
+            container.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-project]');
+                if (btn) openProject(btn.dataset.project, btn);
+            });
+
+            // ---------- Details dialog ----------
+            const modal = document.getElementById('project-modal');
+            const stage = document.getElementById('pm-stage');
+            const thumbs = document.getElementById('pm-thumbs');
+            let lastFocus = null;
+
+            function showMedia(items, index) {
+                const item = items[index];
+                stage.innerHTML = item.type === 'video' ? videoEmbed(item.src) : `<img src="${esc(item.src)}" alt="">`;
+                thumbs.querySelectorAll('.tt-pm-thumb').forEach((t, i) => t.setAttribute('aria-current', String(i === index)));
+            }
+
+            function openProject(id, trigger) {
+                const p = PROJECTS.find(x => x.id === id);
+                if (!p) return;
+                lastFocus = trigger || document.activeElement;
+
+                const media = [];
+                if (p.video) media.push({ type: 'video', src: p.video });
+                (p.images && p.images.length ? p.images : [FALLBACK_IMG]).forEach(src => media.push({ type: 'image', src }));
+
+                thumbs.innerHTML = media.length > 1 ? media.map((m, i) => `
+                    <button type="button" class="tt-pm-thumb" data-media="${i}" aria-label="${m.type === 'video' ? 'Play video' : `Show image ${i + 1}`}">
+                        ${m.type === 'video' ? `<i data-lucide="play-circle" class="w-6 h-6"></i>` : `<img src="${esc(m.src)}" alt="" loading="lazy">`}
+                    </button>`).join('') : '';
+                thumbs.onclick = (e) => { const b = e.target.closest('[data-media]'); if (b) showMedia(media, Number(b.dataset.media)); };
+                showMedia(media, 0);
+
+                document.getElementById('pm-meta').innerHTML = statusBadge(p.status) +
+                    (p.division ? `<span class="tt-tech">${esc(p.division)}</span>` : '') +
+                    (p.year ? `<span class="tt-tech">${esc(p.year)}</span>` : '');
+                document.getElementById('pm-title').textContent = p.title;
+                document.getElementById('pm-description').innerHTML = String(p.description || p.summary || '')
+                    .split(/\n\s*\n/).map(para => `<p>${esc(para)}</p>`).join('');
+                const hl = p.highlights || [];
+                document.getElementById('pm-highlights-wrap').hidden = !hl.length;
+                document.getElementById('pm-highlights').innerHTML = hl.map(h =>
+                    `<li class="flex gap-3 text-sm text-white/80"><i data-lucide="check" class="w-4 h-4 flex-shrink-0 mt-0.5" style="color:#F26522"></i>${esc(h)}</li>`).join('');
+                document.getElementById('pm-tech').innerHTML = (p.technologies || []).map(t => `<span class="tt-tech">${esc(t)}</span>`).join('');
+
+                const enquiry = `/pages/contact.html?type=project&subject=${encodeURIComponent('About: ' + p.title)}`;
+                document.getElementById('pm-actions').innerHTML =
+                    (p.link ? `<a href="${esc(p.link)}" class="magnetic-btn inline-flex items-center justify-center gap-2 px-8 py-4 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all"${/^https?:/.test(p.link) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Learn more <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>` : '') +
+                    `<a href="${enquiry}" class="magnetic-btn inline-flex items-center justify-center gap-2 iphone-glass px-8 py-4 text-white font-black uppercase tracking-widest text-xs rounded-2xl border border-white/10 hover:bg-white/5 transition-all"><i data-lucide="message-square" class="w-4 h-4"></i> Ask about this project</a>`;
+
+                modal.hidden = false;
+                document.body.style.overflow = 'hidden';
+                if (location.hash !== '#' + p.id) history.replaceState(null, '', '#' + p.id);
+                refresh();
+                document.getElementById('pm-close').focus();
+            }
+
+            function closeProject() {
+                if (modal.hidden) return;
+                modal.hidden = true;
+                stage.innerHTML = '';   // stops any playing video
+                document.body.style.overflow = '';
+                history.replaceState(null, '', location.pathname + location.search);
+                if (lastFocus) lastFocus.focus();
+            }
+
+            document.getElementById('pm-close').addEventListener('click', closeProject);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeProject(); });
+            document.addEventListener('keydown', (e) => {
+                if (modal.hidden) return;
+                if (e.key === 'Escape') closeProject();
+                if (e.key === 'Tab') { // keep focus inside the dialog
+                    const f = modal.querySelectorAll('button, a[href], iframe, video');
+                    if (!f.length) return;
+                    const first = f[0], last = f[f.length - 1];
+                    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                }
+            });
+
+            function refresh() {
+                if (window.lucide) lucide.createIcons();
+                if (window.handleScrollReveal) window.handleScrollReveal();
+            }
+
+            renderFilters();
+            renderGrid();
+            // Open a project directly from a link such as projects.html#rockbreaker
+            const fromHash = decodeURIComponent(location.hash.slice(1));
+            if (fromHash && PROJECTS.some(p => p.id === fromHash)) openProject(fromHash);
+            window.addEventListener('load', refresh);
+
+            window.ttSiteData('projects', PROJECTS).then(list => {
+                if (window.ttSameList(list, PROJECTS)) return;
+                PROJECTS = list;
+                if (current !== 'all' && !PROJECTS.some(p => p.status === current)) current = 'all';
+                renderFilters();
+                renderGrid();
+                refresh();
+                const hash = decodeURIComponent(location.hash.slice(1));
+                if (hash && modal.hidden && PROJECTS.some(p => p.id === hash)) openProject(hash);
+            });
+        })();
     </script>
 </body>
 

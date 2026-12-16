@@ -2,15 +2,34 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - User Account</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>My Account | Tech Turf</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="My Account | Tech Turf">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="My Account | Tech Turf">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
 
     <style>
         .glass-input {
@@ -120,12 +139,16 @@
                                         <input type="text" id="username-field" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-widest">Password</label>
-                                        <input type="password" id="password-field" placeholder="Leave blank to keep current password" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
+                                        <label class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-widest">Current Password <span class="text-white/15">(needed to change it)</span></label>
+                                        <input type="password" id="current-password-field" autocomplete="current-password" placeholder="Your current password" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-widest">New Password</label>
+                                        <input type="password" id="password-field" autocomplete="new-password" minlength="8" placeholder="Leave blank to keep current password" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-widest">Confirm Password</label>
-                                        <input type="password" id="confirm-password-field" placeholder="Repeat new password" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
+                                        <input type="password" id="confirm-password-field" autocomplete="new-password" placeholder="Repeat new password" class="glass-input w-full px-6 py-5 text-sm outline-none border border-white/10 focus:border-white/30 rounded-2xl bg-white/5 transition-all">
                                     </div>
                                 </div>
                             </div>
@@ -379,7 +402,7 @@
                     el.innerHTML = `
                         <div class="flex justify-between items-start mb-6">
                             <div>
-                                <h3 class="text-xl font-black text-white tracking-widest uppercase">ID: #${order._id.slice(-6)}</h3>
+                                <h3 class="text-xl font-black text-white tracking-widest uppercase">ID: ${order.orderCode || '#' + order._id.slice(-6)}</h3>
                                 <p class="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mt-1">${date}</p>
                             </div>
                             <span class="px-4 py-1 rounded-lg text-[10px] font-black tracking-widest border ${statusClass}">
@@ -415,6 +438,7 @@
                     companyName: document.getElementById('company-field').value,
                     password: document.getElementById('password-field').value,
                     confirmPassword: document.getElementById('confirm-password-field').value,
+                    currentPassword: document.getElementById('current-password-field').value,
                     addressLine1: document.getElementById('address-line1-field').value,
                     addressLine2: document.getElementById('address-line2-field').value,
                     city: document.getElementById('city-field').value,
@@ -452,6 +476,7 @@
                     document.getElementById('profile-username').textContent = data.fullName || data.name || data.username || payload.fullName || payload.username;
                     document.getElementById('password-field').value = '';
                     document.getElementById('confirm-password-field').value = '';
+                    document.getElementById('current-password-field').value = '';
 
                 } catch (err) {
                     window.showMessage('error', err.message || 'Failed to update profile');

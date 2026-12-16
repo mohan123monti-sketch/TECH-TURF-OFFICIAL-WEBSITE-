@@ -3,11 +3,20 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { getAllProducts, createProduct, updateProduct, deleteProduct } from '../controllers/product-controller.js';
-import { getAllOrders, getMyOrders, getOrderById, createOrder, updateOrderStatus, deleteOrder } from '../controllers/order-controller.js';
+import { getAllProducts, getProductById, createProduct, updateProduct, deleteProduct } from '../controllers/product-controller.js';
+import { getAllOrders, getMyOrders, getOrderById, createOrder, updateOrderStatus, cancelOrder, deleteOrder } from '../controllers/order-controller.js';
 import { getAllPromos, createPromo, updatePromo, deletePromo, validatePromo } from '../controllers/promo-controller.js';
 import { getAllAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from '../controllers/announcement-controller.js';
-import { protect, adminOnly } from '../middleware/auth-middleware.js';
+import { protect, adminOnly, requirePermission, optionalAuth } from '../middleware/auth-middleware.js';
+import { hasPermission } from '../config/roles.js';
+import { countLinks } from '../utils/validate.js';
+import { readApplication, buildOfferLetterPdf, buildOfferEmail, offerFileName, offerReference } from '../services/offerLetterService.js';
+import { sendEmail } from '../services/emailService.js';
+import { mailConfigured } from '../config/mailer.js';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const isValidEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL_RE.test(v.trim());
+const ALLOWED_FORM_TYPES = ['contact', 'service', 'internship', 'career', 'general'];
 
 const router = express.Router();
 
@@ -159,40 +168,60 @@ const storage = multer.diskStorage({
         cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-        cb(null, Date.now() + '-' + file.originalname);
+        // Keep only a safe base name: no paths, no odd characters.
+        const ext = path.extname(file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '');
+        const base = path.basename(file.originalname || 'file', path.extname(file.originalname || ''))
+            .replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'file';
+        cb(null, `${Date.now()}-${base}${ext}`);
     }
 });
-const upload = multer({ storage });
+
+// Only images, video and PDFs, max 15 MB each. Blocks HTML/SVG/JS uploads that could run scripts
+// when opened from /uploads.
+const ALLOWED_UPLOAD_TYPES = /^(image\/(jpeg|png|gif|webp|avif)|video\/(mp4|webm|quicktime)|application\/pdf)$/;
+const ALLOWED_UPLOAD_EXT = /\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|pdf)$/i;
+const uploadFileFilter = (req, file, cb) => {
+    if (ALLOWED_UPLOAD_TYPES.test(file.mimetype) && ALLOWED_UPLOAD_EXT.test(file.originalname || '')) return cb(null, true);
+    cb(new Error('Only images (JPG, PNG, GIF, WebP, AVIF), videos (MP4, WebM, MOV) and PDFs can be uploaded.'));
+};
+const upload = multer({ storage, fileFilter: uploadFileFilter, limits: { fileSize: 15 * 1024 * 1024, files: 10 } });
+// Wrap single-file upload so a rejected file returns a clear 400 instead of a server error.
+const uploadSingle = (req, res, next) => upload.single('file')(req, res, (err) => {
+    if (err) return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 15 MB).' : err.message });
+    next();
+});
 
 // Products
 router.get('/products', getAllProducts);
-router.post('/products', protect, createProduct);
-router.put('/products/:id', protect, updateProduct);
-router.delete('/products/:id', protect, deleteProduct);
+router.get('/products/:id', getProductById); // used by /pages/product-details.html
+router.post('/products', protect, requirePermission('products'), createProduct);
+router.put('/products/:id', protect, requirePermission('products'), updateProduct);
+router.delete('/products/:id', protect, requirePermission('products'), deleteProduct);
 
 // Orders
-router.get('/orders', protect, adminOnly, getAllOrders);
+router.get('/orders', protect, requirePermission('products'), getAllOrders);
 router.get('/orders/myorders', protect, getMyOrders);
 router.get('/orders/:id', protect, getOrderById);
 router.post('/orders', protect, createOrder);
-router.put('/orders/:id/status', protect, adminOnly, updateOrderStatus);
-router.delete('/orders/:id', protect, adminOnly, deleteOrder);
+router.put('/orders/:id/status', protect, requirePermission('products'), updateOrderStatus);
+router.post('/orders/:id/cancel', protect, requirePermission('products'), cancelOrder);
+router.delete('/orders/:id', protect, requirePermission('products'), deleteOrder);
 
 // Promos
-router.get('/promos', getAllPromos);
-router.post('/promos', protect, adminOnly, createPromo);
-router.put('/promos/:id', protect, adminOnly, updatePromo);
-router.delete('/promos/:id', protect, adminOnly, deletePromo);
+router.get('/promos', protect, requirePermission('products'), getAllPromos); // lists every code: staff only (checkout uses /promos/validate)
+router.post('/promos', protect, requirePermission('products'), createPromo);
+router.put('/promos/:id', protect, requirePermission('products'), updatePromo);
+router.delete('/promos/:id', protect, requirePermission('products'), deletePromo);
 router.post('/promos/validate', validatePromo);
 
 // Announcements
 router.get('/announcements', getAllAnnouncements);
-router.post('/announcements', protect, adminOnly, createAnnouncement);
-router.put('/announcements/:id', protect, adminOnly, updateAnnouncement);
-router.delete('/announcements/:id', protect, adminOnly, deleteAnnouncement);
+router.post('/announcements', protect, requirePermission('content'), createAnnouncement);
+router.put('/announcements/:id', protect, requirePermission('content'), updateAnnouncement);
+router.delete('/announcements/:id', protect, requirePermission('content'), deleteAnnouncement);
 
 // Media
-router.get('/media', protect, async (req, res) => {
+router.get('/media', protect, requirePermission('content', 'products'), async (req, res) => {
     try {
         const media = await req.db.all('SELECT * FROM media ORDER BY created_at DESC');
         res.json(media);
@@ -201,7 +230,7 @@ router.get('/media', protect, async (req, res) => {
     }
 });
 
-router.post('/media/upload', protect, upload.single('file'), async (req, res) => {
+router.post('/media/upload', protect, requirePermission('content', 'products'), uploadSingle, async (req, res) => {
     try {
         const { filename, path: filepath, mimetype, size } = req.file;
         const normalizedUrl = normalizeUploadUrl(filepath);
@@ -215,7 +244,7 @@ router.post('/media/upload', protect, upload.single('file'), async (req, res) =>
     }
 });
 
-router.delete('/media/:id', protect, async (req, res) => {
+router.delete('/media/:id', protect, requirePermission('content', 'products'), async (req, res) => {
     try {
         const item = await req.db.get('SELECT * FROM media WHERE id = ?', [req.params.id]);
         if (item) {
@@ -232,8 +261,8 @@ router.delete('/media/:id', protect, async (req, res) => {
 });
 
 // Multi-file upload (returns array of imageUrls)
-const multiUpload = multer({ storage }).array('files', 10);
-router.post('/upload/multi', protect, (req, res) => {
+const multiUpload = multer({ storage, fileFilter: uploadFileFilter, limits: { fileSize: 15 * 1024 * 1024, files: 10 } }).array('files', 10);
+router.post('/upload/multi', protect, requirePermission('content', 'products'), (req, res) => {
     multiUpload(req, res, async (err) => {
         if (err) return res.status(400).json({ message: err.message });
         try {
@@ -246,34 +275,44 @@ router.post('/upload/multi', protect, (req, res) => {
 });
 
 // Blog Posts
-router.get('/blog', async (req, res) => {
+// Visitors only ever see published posts. Content staff can ask for drafts too with ?all=1.
+const BLOG_STATUSES = ['draft', 'published'];
+const canEditBlog = (req) => hasPermission(req.user?.role, 'content');
+const tagsText = (tags) => (Array.isArray(tags) ? tags : String(tags || '').split(','))
+    .map(t => String(t).trim()).filter(Boolean).slice(0, 20).join(', ');
+
+router.get('/blog', optionalAuth, async (req, res) => {
     try {
         const { category } = req.query;
-        const posts = category
-            ? await req.db.all('SELECT * FROM blog_posts WHERE category = ? ORDER BY created_at DESC', [category])
-            : await req.db.all('SELECT * FROM blog_posts ORDER BY created_at DESC');
+        const where = [];
+        const params = [];
+        if (!(req.query.all === '1' && canEditBlog(req))) where.push("status = 'published'");
+        if (category) { where.push('category = ?'); params.push(category); }
+        const posts = await req.db.all(
+            `SELECT * FROM blog_posts ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC`, params);
         res.json(posts);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
-router.get('/blog/:id', async (req, res) => {
+router.get('/blog/:id', optionalAuth, async (req, res) => {
     try {
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
-        if (!post) return res.status(404).json({ message: 'Post not found' });
+        if (!post || (post.status !== 'published' && !canEditBlog(req))) return res.status(404).json({ message: 'Post not found' });
         res.json(post);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
-router.post('/blog', protect, async (req, res) => {
+router.post('/blog', protect, requirePermission('content'), async (req, res) => {
     const { title, content, category, tags, imageUrl, status } = req.body;
     if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
+    if (status && !BLOG_STATUSES.includes(status)) return res.status(400).json({ message: 'Status must be draft or published' });
     const normalizedImageUrl = normalizeImageUrl(imageUrl);
     try {
         const result = await req.db.run(
-            'INSERT INTO blog_posts (title, content, category, tags, imageUrl, status) VALUES (?, ?, ?, ?, ?, ?)',
-            [title, content, category || 'General', tags || '', normalizedImageUrl, status || 'draft']
+            'INSERT INTO blog_posts (title, content, category, tags, imageUrl, status, author_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [title, content, category || 'General', tagsText(tags), normalizedImageUrl, status || 'draft', req.user?.id || null]
         );
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [result.lastID]);
         res.status(201).json(post);
@@ -281,13 +320,19 @@ router.post('/blog', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.put('/blog/:id', protect, async (req, res) => {
+router.put('/blog/:id', protect, requirePermission('content'), async (req, res) => {
+    // Fields left out keep their saved value, so the list's Publish / Unpublish button can send only { status }.
     const { title, content, category, tags, imageUrl, status } = req.body;
-    const normalizedImageUrl = normalizeImageUrl(imageUrl);
+    if (status !== undefined && !BLOG_STATUSES.includes(status)) return res.status(400).json({ message: 'Status must be draft or published' });
+    if ((title !== undefined && !String(title).trim()) || (content !== undefined && !String(content).trim())) {
+        return res.status(400).json({ message: 'Title and content cannot be empty' });
+    }
     try {
         await req.db.run(
-            'UPDATE blog_posts SET title=?, content=?, category=?, tags=?, imageUrl=?, status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
-            [title, content, category, tags, normalizedImageUrl, status, req.params.id]
+            `UPDATE blog_posts SET title=COALESCE(?, title), content=COALESCE(?, content), category=COALESCE(?, category),
+             tags=COALESCE(?, tags), imageUrl=COALESCE(?, imageUrl), status=COALESCE(?, status), updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+            [title ?? null, content ?? null, category ?? null, tags === undefined ? null : tagsText(tags),
+             imageUrl === undefined ? null : normalizeImageUrl(imageUrl), status ?? null, req.params.id]
         );
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
         res.json(post);
@@ -295,7 +340,7 @@ router.put('/blog/:id', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.delete('/blog/:id', protect, async (req, res) => {
+router.delete('/blog/:id', protect, requirePermission('content'), async (req, res) => {
     try {
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
         if (!post) return res.status(404).json({ message: 'Post not found' });
@@ -332,7 +377,7 @@ router.get('/launches', async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.post('/launches', protect, async (req, res) => {
+router.post('/launches', protect, requirePermission('content'), async (req, res) => {
     const { missionName, rocketName, launchDate, status, missionSummary, telemetryData, launchSite, payloadDescription } = req.body;
     if (!missionName) return res.status(400).json({ message: 'Mission name is required' });
     try {
@@ -346,7 +391,7 @@ router.post('/launches', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.put('/launches/:id', protect, async (req, res) => {
+router.put('/launches/:id', protect, requirePermission('content'), async (req, res) => {
     const { missionName, rocketName, launchDate, status, missionSummary, telemetryData, launchSite, payloadDescription } = req.body;
     try {
         await req.db.run(
@@ -359,7 +404,7 @@ router.put('/launches/:id', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.delete('/launches/:id', protect, async (req, res) => {
+router.delete('/launches/:id', protect, requirePermission('content'), async (req, res) => {
     try {
         await req.db.run('DELETE FROM launches WHERE id = ?', [req.params.id]);
         res.json({ message: 'Launch deleted' });
@@ -369,7 +414,7 @@ router.delete('/launches/:id', protect, async (req, res) => {
 });
 
 // Website Editor (admin only)
-router.get('/editor/pages', protect, adminOnly, async (req, res) => {
+router.get('/editor/pages', protect, requirePermission('content'), async (req, res) => {
     try {
         const pages = listEditableWebsitePages();
         res.json({ pages, total: pages.length });
@@ -378,7 +423,7 @@ router.get('/editor/pages', protect, adminOnly, async (req, res) => {
     }
 });
 
-router.get('/editor/page', protect, adminOnly, async (req, res) => {
+router.get('/editor/page', protect, requirePermission('content'), async (req, res) => {
     try {
         const requestedPath = String(req.query.path || '');
         const resolved = resolveEditablePagePath(requestedPath);
@@ -400,7 +445,7 @@ router.get('/editor/page', protect, adminOnly, async (req, res) => {
     }
 });
 
-router.put('/editor/page', protect, adminOnly, async (req, res) => {
+router.put('/editor/page', protect, requirePermission('content'), async (req, res) => {
     try {
         const requestedPath = String(req.query.path || '');
         const resolved = resolveEditablePagePath(requestedPath);
@@ -429,21 +474,34 @@ router.put('/editor/page', protect, adminOnly, async (req, res) => {
 });
 
 // Support Tickets
+// Tickets also hold contact / internship / career submissions (names, emails, phone numbers),
+// so only admins and support agents see everything; other users see only tickets sent from their own email.
 router.get('/tickets', protect, async (req, res) => {
     try {
-        const tickets = await req.db.all('SELECT * FROM tickets ORDER BY created_at DESC');
+        if (hasPermission(req.user?.role, 'support')) {
+            const tickets = await req.db.all('SELECT * FROM tickets ORDER BY created_at DESC');
+            return res.json(tickets);
+        }
+        const me = await req.db.get('SELECT email FROM users WHERE id = ?', [req.user?.id]);
+        if (!me?.email) return res.json([]);
+        const tickets = await req.db.all(
+            'SELECT * FROM tickets WHERE lower(userEmail) = lower(?) ORDER BY created_at DESC', [me.email]);
         res.json(tickets);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 router.post('/tickets', protect, async (req, res) => {
-    const { subject, message, priority, userEmail } = req.body;
-    if (!subject) return res.status(400).json({ message: 'Subject is required' });
+    const { subject, message, priority } = req.body || {};
+    if (typeof subject !== 'string' || !subject.trim()) return res.status(400).json({ message: 'Subject is required' });
+    if (subject.length > 200 || (message != null && String(message).length > 5000)) return res.status(400).json({ message: 'Subject or message is too long' });
+    const safePriority = ['low', 'medium', 'high', 'urgent'].includes(priority) ? priority : 'medium';
+    // Staff may log a ticket for a customer; everyone else files it under their own email.
+    const userEmail = hasPermission(req.user?.role, 'support') && isValidEmail(req.body?.userEmail) ? req.body.userEmail.trim() : req.user?.email;
     try {
         const result = await req.db.run(
             'INSERT INTO tickets (subject, message, priority, userEmail) VALUES (?, ?, ?, ?)',
-            [subject, message, priority || 'medium', userEmail]
+            [subject.trim(), message == null ? null : String(message), safePriority, userEmail]
         );
         const ticket = await req.db.get('SELECT * FROM tickets WHERE id = ?', [result.lastID]);
         res.status(201).json(ticket);
@@ -451,12 +509,13 @@ router.post('/tickets', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.put('/tickets/:id', protect, async (req, res) => {
-    const { status, priority, subject, message } = req.body;
+router.put('/tickets/:id', protect, requirePermission('support'), async (req, res) => {
+    const { status, priority, subject, message, notes } = req.body;
+    if (notes != null && String(notes).length > 5000) return res.status(400).json({ message: 'Notes are too long' });
     try {
         await req.db.run(
-            'UPDATE tickets SET status=COALESCE(?, status), priority=COALESCE(?, priority), subject=COALESCE(?, subject), message=COALESCE(?, message), updated_at=CURRENT_TIMESTAMP WHERE id=?',
-            [status, priority, subject, message, req.params.id]
+            'UPDATE tickets SET status=COALESCE(?, status), priority=COALESCE(?, priority), subject=COALESCE(?, subject), message=COALESCE(?, message), notes=COALESCE(?, notes), updated_at=CURRENT_TIMESTAMP WHERE id=?',
+            [status ?? null, priority ?? null, subject ?? null, message ?? null, notes ?? null, req.params.id]
         );
         const ticket = await req.db.get('SELECT * FROM tickets WHERE id = ?', [req.params.id]);
         res.json(ticket);
@@ -464,7 +523,7 @@ router.put('/tickets/:id', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-router.delete('/tickets/:id', protect, async (req, res) => {
+router.delete('/tickets/:id', protect, requirePermission('support'), async (req, res) => {
     try {
         await req.db.run('DELETE FROM tickets WHERE id = ?', [req.params.id]);
         res.json({ message: 'Ticket deleted' });
@@ -473,23 +532,133 @@ router.delete('/tickets/:id', protect, async (req, res) => {
     }
 });
 
+// ---------- Internship approval: offer letter ----------
+// Staff review an internship application in the admin inbox, then approve it: the candidate gets a
+// welcome email with an offer letter (PDF) written for the domain they applied for.
+const OFFER_LIMITS = { duration: 60, mode: 80, stipend: 80, reportTo: 120, note: 1500 };
+
+async function loadInternshipTicket(req, res) {
+    const ticket = await req.db.get('SELECT * FROM tickets WHERE id = ?', [req.params.id]);
+    if (!ticket) { res.status(404).json({ message: 'Application not found' }); return null; }
+    if (ticket.form_type !== 'internship') { res.status(400).json({ message: 'This is not an internship application' }); return null; }
+    if (!isValidEmail(ticket.userEmail)) { res.status(400).json({ message: 'This application has no valid email address' }); return null; }
+    return ticket;
+}
+
+// The letter's details: what the admin chose, falling back to what the candidate asked for.
+function offerFrom(ticket, input = {}) {
+    const app = readApplication(ticket);
+    const pick = (key) => {
+        const v = input[key] == null ? '' : String(input[key]).trim();
+        return v.slice(0, OFFER_LIMITS[key] || 200);
+    };
+    const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+    const startDate = isDay(input.startDate) ? input.startDate : (isDay(app.availableFrom) ? app.availableFrom : '');
+    const endDate = isDay(input.endDate) ? input.endDate : '';
+    return {
+        ticketId: ticket.id,
+        name: app.name,
+        firstName: app.firstName,
+        college: app.college,
+        course: app.course,
+        domain: app.domain || 'General',
+        duration: pick('duration') || app.duration,
+        startDate,
+        endDate,
+        mode: pick('mode'),
+        stipend: pick('stipend'),
+        reportTo: pick('reportTo')
+    };
+}
+
+// Preview the letter (opens as a PDF in the browser). Query: startDate, endDate, duration, mode, stipend, reportTo
+router.get('/tickets/:id/offer-letter', protect, requirePermission('support'), async (req, res) => {
+    try {
+        const ticket = await loadInternshipTicket(req, res);
+        if (!ticket) return;
+        const offer = offerFrom(ticket, req.query);
+        const pdf = await buildOfferLetterPdf(offer);
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${offerFileName(offer.name)}"`,
+            'Cache-Control': 'no-store'
+        });
+        res.send(pdf);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// Approve: email the welcome message with the letter attached, then mark the application Approved.
+router.post('/tickets/:id/approve-internship', protect, requirePermission('support'), async (req, res) => {
+    try {
+        const ticket = await loadInternshipTicket(req, res);
+        if (!ticket) return;
+        if (ticket.offer_sent_at && req.body?.resend !== true) {
+            return res.status(409).json({ message: 'An offer letter was already sent for this application. Send it again?', alreadySent: true });
+        }
+        if (!mailConfigured) return res.status(503).json({ message: 'Email is not set up on the server (EMAIL_USER / EMAIL_PASS), so the offer cannot be sent.' });
+
+        const offer = offerFrom(ticket, req.body || {});
+        const pdf = await buildOfferLetterPdf(offer);
+        const mail = buildOfferEmail(offer, String(req.body?.note || '').slice(0, OFFER_LIMITS.note));
+        await sendEmail(ticket.userEmail, mail.subject, mail.text, mail.html, [
+            { filename: offerFileName(offer.name), content: pdf, contentType: 'application/pdf' }
+        ]);
+
+        const ref = offerReference(ticket.id);
+        const logLine = `[${new Date().toISOString().slice(0, 10)}] Approved by ${req.user?.email || 'staff'}: offer letter ${ref} emailed to ${ticket.userEmail}.`;
+        await req.db.run(
+            `UPDATE tickets SET status = 'Approved', offer_sent_at = CURRENT_TIMESTAMP, offer_details = ?,
+             notes = CASE WHEN notes IS NULL OR notes = '' THEN ? ELSE notes || char(10) || ? END,
+             updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [JSON.stringify({ ...offer, ref }), logLine, logLine, ticket.id]
+        );
+        const updated = await req.db.get('SELECT * FROM tickets WHERE id = ?', [ticket.id]);
+        res.json({ success: true, message: `Offer letter sent to ${ticket.userEmail}`, ticket: updated });
+    } catch (error) {
+        console.error('[offer] could not send:', error.message);
+        res.status(502).json({ message: `Could not send the email: ${error.message}` });
+    }
+});
+
 // Generic form submission bridge for website pages
 router.post('/forms/submit', async (req, res) => {
     try {
-        const { formType, firstName, lastName, email, subject, message } = req.body || {};
-        if (!email) return res.status(400).json({ message: 'Email is required' });
+        const { formType, firstName, lastName, email, phone, subject, message } = req.body || {};
+        // Spam: bots fill the hidden "website" field, or post within moments of loading the page.
+        // Answer as if it worked so they don't learn to adapt, but store nothing.
+        const elapsed = Number(req.body?._elapsed);
+        if (req.body?.website || (Number.isFinite(elapsed) && elapsed < 3000)) {
+            console.warn('[spam] dropped a form submission from', req.ip);
+            return res.status(201).json({ success: true, message: 'Form submitted successfully' });
+        }
+        // Server-side validation: the browser checks can be bypassed, so re-check here.
+        if (!isValidEmail(email)) return res.status(400).json({ message: 'A valid email is required' });
+        const tooLong = [[firstName, 100], [lastName, 100], [subject, 200], [message, 5000]]
+            .some(([v, max]) => v != null && String(v).length > max);
+        if (tooLong) return res.status(400).json({ message: 'One of the fields is too long' });
+        if (formType && !ALLOWED_FORM_TYPES.includes(formType)) return res.status(400).json({ message: 'Unknown form type' });
+        if (phone != null && String(phone).length > 40) return res.status(400).json({ message: 'Phone number is too long' });
+        const linkText = [subject, message, ...(Array.isArray(req.body?.fields) ? req.body.fields.map(f => f?.value) : [])].join(' ');
+        if (countLinks(linkText) > 5) return res.status(400).json({ message: 'Please include fewer links (5 at most).' });
+        // Each answer of the form as { label, value }, shown one per line in the admin inbox.
+        const fields = (Array.isArray(req.body?.fields) ? req.body.fields : []).slice(0, 30)
+            .map(f => ({ label: String(f?.label || '').slice(0, 100), value: String(f?.value || '').slice(0, 5000) }))
+            .filter(f => f.label && f.value);
+        const name = [firstName, lastName].filter(Boolean).join(' ').trim();
 
         const safeSubject = subject || `${formType || 'contact'} submission`;
         const safeMessage = [
             `Form: ${formType || 'general'}`,
-            `Name: ${[firstName, lastName].filter(Boolean).join(' ') || 'N/A'}`,
+            `Name: ${name || 'N/A'}`,
             `Email: ${email}`,
             `Message: ${message || ''}`
         ].join('\n');
 
         const result = await req.db.run(
-            'INSERT INTO tickets (subject, message, priority, userEmail) VALUES (?, ?, ?, ?)',
-            [safeSubject, safeMessage, 'medium', email]
+            'INSERT INTO tickets (subject, message, priority, userEmail, form_type, name, phone, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [safeSubject, safeMessage, 'medium', email, formType || 'general', name || null, phone ? String(phone).trim() : null, JSON.stringify(fields)]
         );
 
         const ticket = await req.db.get('SELECT * FROM tickets WHERE id = ?', [result.lastID]);
@@ -603,12 +772,32 @@ router.get('/search/suggestions', async (req, res) => {
     }
 });
 
+// Newsletter subscribers: support staff and admins can list, export and remove them.
+router.get('/newsletter/subscribers', protect, requirePermission('support'), async (req, res) => {
+    try {
+        res.json(await req.db.all('SELECT id, email, status, created_at, updated_at FROM newsletter_subscribers ORDER BY created_at DESC'));
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+router.delete('/newsletter/subscribers/:id', protect, requirePermission('support'), async (req, res) => {
+    try {
+        const result = await req.db.run('DELETE FROM newsletter_subscribers WHERE id = ?', [req.params.id]);
+        if (!result.changes) return res.status(404).json({ message: 'Subscriber not found' });
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // Newsletter
 router.post('/newsletter/subscribe', async (req, res) => {
     try {
         const email = String(req.body?.email || '').trim().toLowerCase();
         const preferences = req.body?.preferences || {};
-        if (!email) return res.status(400).json({ message: 'Email is required' });
+        if (req.body?.website) return res.status(201).json({ success: true, message: 'Subscribed successfully' }); // spam trap
+        if (!isValidEmail(email)) return res.status(400).json({ message: 'A valid email is required' });
+        if (JSON.stringify(preferences).length > 1000) return res.status(400).json({ message: 'Invalid preferences' });
 
         await req.db.run(
             `INSERT INTO newsletter_subscribers (email, preferences, status, updated_at)

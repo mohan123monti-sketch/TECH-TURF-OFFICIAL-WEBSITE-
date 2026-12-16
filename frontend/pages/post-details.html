@@ -2,19 +2,40 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Post Details - Tech Turf</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Article | Tech Turf Blog</title>
+    <meta name="description" content="News and articles from the Tech Turf blog.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Article | Tech Turf Blog">
+    <meta property="og:description" content="News and articles from the Tech Turf blog.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Article | Tech Turf Blog">
+    <meta name="twitter:description" content="News and articles from the Tech Turf blog.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
     <!-- Tailwind CSS -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
     <!-- Three.js for background -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Layout and Nexus AI -->
-    <script src="/src/js/core/layout.js" defer></script>
-    <script src="/src/js/ai/nexus-ai.js" defer></script>
+    <!-- Layout -->
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <script src="/src/js/data/blog-categories.js"></script>
 </head>
 
 <body class="text-white font-sans antialiased overflow-x-hidden">
@@ -43,14 +64,14 @@
 
             <!-- Content Container -->
             <article id="post-content" class="hidden">
-                <button onclick="history.back()"
-                    class="group flex items-center gap-4 text-white/40 hover:text-white transition-all mb-16 text-[10px] font-black uppercase tracking-[0.3em]">
+                <a href="/pages/blog.html" id="post-back"
+                    class="group inline-flex items-center gap-4 text-white/40 hover:text-white transition-all mb-16 text-[10px] font-black uppercase tracking-[0.3em]">
                     <div
                         class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center iphone-glass group-hover:border-white/30 transition-all">
                         <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i>
                     </div>
-                    Return to Nexus
-                </button>
+                    Back to Blog
+                </a>
 
                 <div
                     class="relative h-[32rem] w-full rounded-[3.5rem] overflow-hidden mb-20 spotlight-group iphone-glass border border-white/10 shadow-3xl">
@@ -170,7 +191,9 @@
 
             document.getElementById('post-title').textContent = post.title;
             document.title = `${post.title} - Tech Turf`;
-            document.getElementById('post-category').textContent = post.category || 'Announcement';
+            const section = window.ttBlogSectionFor ? window.ttBlogSectionFor(post.category) : null;
+            document.getElementById('post-category').textContent = section ? section.label : (post.category || 'Announcement');
+            if (section) document.getElementById('post-back').href = `/pages/blog.html?category=${section.key}`;
             document.getElementById('post-date').textContent = new Date(post.createdAt).toLocaleDateString(undefined, {
                 year: 'numeric',
                 month: 'long',
@@ -178,7 +201,7 @@
             });
 
             const image = document.getElementById('post-image');
-            image.src = post.imageUrl || '/public/images/space-bg.png';
+            image.src = post.imageUrl || '/public/images/space-bg.webp';
             image.alt = post.title;
 
             // Handle Multiline Content

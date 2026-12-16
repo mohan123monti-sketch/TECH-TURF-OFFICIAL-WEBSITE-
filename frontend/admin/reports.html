@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tech Turf - Reports & Analytics</title>
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="admin-ui.css">
     <link rel="stylesheet" href="admin.css">
     <script src="admin-layout.js" defer></script>
     <script src="reports.js" defer></script>
@@ -69,7 +73,7 @@
                     </div>
                     <div class="iphone-glass rounded-2xl p-4 border border-white/5">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="text-gray-400 text-xs font-bold uppercase">Conversion Rate</h3>
+                            <h3 class="text-gray-400 text-xs font-bold uppercase">Orders Delivered</h3>
                             <i data-lucide="target" class="w-4 h-4 text-orange-500"></i>
                         </div>
                         <p class="text-2xl font-black text-white" id="stat-conversion">0%</p>
@@ -182,9 +186,7 @@
                 <div>
                     <label class="block text-white mb-2 text-sm font-bold">Format</label>
                     <select id="report-format" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white">
-                        <option value="csv">CSV</option>
-                        <option value="xlsx">Excel</option>
-                        <option value="pdf">PDF</option>
+                        <option value="csv">CSV (opens in Excel or Google Sheets)</option>
                     </select>
                 </div>
                 <div>

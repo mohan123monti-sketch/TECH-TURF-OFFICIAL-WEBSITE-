@@ -2,16 +2,19 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tech Turf - Admin Content</title>
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="admin-ui.css">
     <script src="admin-layout.js" defer></script>
     <script src="content.js" defer></script>
-    <script src="/src/js/ai/nexus-ai.js" defer></script>
 </head>
 
 <body data-3d-enabled="true" class="text-white font-sans antialiased overflow-hidden">
@@ -40,7 +43,12 @@
                 </div>
 
                 <section id="blog-manager-view">
-                    <div class="flex justify-end mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                        <div class="tt-admin-tabs" id="post-status-tabs" role="tablist" aria-label="Post status">
+                            <button type="button" class="tt-admin-tab is-active" data-post-filter="all">All <span class="tt-admin-tab-count" data-post-count="all"></span></button>
+                            <button type="button" class="tt-admin-tab" data-post-filter="published">Published <span class="tt-admin-tab-count" data-post-count="published"></span></button>
+                            <button type="button" class="tt-admin-tab" data-post-filter="draft">Drafts <span class="tt-admin-tab-count" data-post-count="draft"></span></button>
+                        </div>
                         <button onclick="openPostModal()"
                             class="iphone-glass text-white px-6 py-2 rounded-xl flex items-center hover:bg-white/10 transition-all font-bold">
                             <i data-lucide="pen-tool" class="w-4 h-4 mr-2"></i> Write New Post
@@ -132,15 +140,20 @@
                         <label class="block text-sm font-medium mb-1 text-gray-400">Category</label>
                         <select name="category"
                             class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none appearance-none">
-                            <option value="General" class="bg-gray-900">General</option>
-                            <option value="Announcement" class="bg-gray-900">Announcement</option>
-                            <option value="Quinta" class="bg-gray-900">Quinta (Aerospace)</option>
-                            <option value="Quinta Gallery" class="bg-gray-900">Quinta Gallery (Photos)</option>
-
-                            <option value="Trend Hive" class="bg-gray-900">Trend Hive (Marketing)</option>
-                            <option value="Trend Hive Gallery" class="bg-gray-900">Trend Hive Gallery (Photos)</option>
-                            <option value="Technology" class="bg-gray-900">Technology</option>
-                            <option value="Update" class="bg-gray-900">Update</option>
+                            <!-- Blog sections: keep in step with /src/js/data/blog-categories.js -->
+                            <optgroup label="Blog / Updates" class="bg-gray-900">
+                                <option value="Technology" class="bg-gray-900">Tech Article</option>
+                                <option value="Quinta" class="bg-gray-900">Aerospace (Quinta)</option>
+                                <option value="Update" class="bg-gray-900">Company Update</option>
+                                <option value="Project Update" class="bg-gray-900">Project Update</option>
+                                <option value="Announcement" class="bg-gray-900">Announcement</option>
+                                <option value="Trend Hive" class="bg-gray-900">Digital Marketing (Trend Hive)</option>
+                                <option value="General" class="bg-gray-900" selected>General</option>
+                            </optgroup>
+                            <optgroup label="Division photo galleries (not shown on the Blog)" class="bg-gray-900">
+                                <option value="Quinta Gallery" class="bg-gray-900">Quinta Gallery (Photos)</option>
+                                <option value="Trend Hive Gallery" class="bg-gray-900">Trend Hive Gallery (Photos)</option>
+                            </optgroup>
                         </select>
                     </div>
                     <div>
@@ -148,6 +161,14 @@
                         <textarea name="content" required
                             class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none"
                             rows="10"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-400" for="post-status">Status</label>
+                        <select name="status" id="post-status"
+                            class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none appearance-none">
+                            <option value="draft" class="bg-gray-900">Draft (only staff can see it)</option>
+                            <option value="published" class="bg-gray-900">Published (live on the Blog)</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1 text-gray-400">Tags (comma-separated)</label>
@@ -173,7 +194,7 @@
                     <button type="button" onclick="closePostModal()"
                         class="flex-1 iphone-glass px-6 py-3 text-white rounded-xl hover:bg-white/10 transition-all font-bold">Cancel</button>
                     <button type="submit"
-                        class="flex-1 bg-white text-black px-6 py-3 rounded-xl hover:bg-gray-200 transition-all font-bold">Publish</button>
+                        class="flex-1 bg-white text-black px-6 py-3 rounded-xl hover:bg-gray-200 transition-all font-bold">Save</button>
                 </div>
             </form>
         </div>

@@ -1,13 +1,15 @@
 import express from 'express';
 import { getProjects, getProjectById, createProject, updateProject, deleteProject } from '../controllers/project-controller.js';
-import { protect } from '../middleware/auth-middleware.js';
+import { protect, adminOnly } from '../middleware/auth-middleware.js';
 
 const router = express.Router();
 
-router.get('/', getProjects);
-router.get('/:id', getProjectById);
-router.post('/', protect, createProject);
-router.put('/:id', protect, updateProject);
-router.delete('/:id', protect, deleteProject);
+// Internal client projects (budgets, clients, notes): admin only.
+// The public portfolio lives in frontend/src/js/data/projects-data.js.
+router.get('/', protect, adminOnly, getProjects);
+router.get('/:id', protect, adminOnly, getProjectById);
+router.post('/', protect, adminOnly, createProject);
+router.put('/:id', protect, adminOnly, updateProject);
+router.delete('/:id', protect, adminOnly, deleteProject);
 
 export default router;

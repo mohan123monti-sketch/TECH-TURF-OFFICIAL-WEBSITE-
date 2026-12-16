@@ -26,7 +26,7 @@ export const getDashboardAnalytics = async (req, res) => {
             SELECT 
                 COUNT(*) as total_products,
                 COUNT(CASE WHEN status = 'active' THEN 1 END) as active_products,
-                COUNT(CASE WHEN stock <= reorder_level THEN 1 END) as low_stock_products,
+                COUNT(CASE WHEN stock <= COALESCE(low_stock_threshold, 5) THEN 1 END) as low_stock_products,
                 COUNT(CASE WHEN stock = 0 THEN 1 END) as out_of_stock_products,
                 AVG(price) as avg_product_price
             FROM products
@@ -46,9 +46,9 @@ export const getDashboardAnalytics = async (req, res) => {
         const contentAnalytics = await req.db.get(`
             SELECT 
                 COUNT(*) as total_posts,
-                COUNT(CASE WHEN is_published = 1 THEN 1 END) as published_posts,
-                COUNT(CASE WHEN category = 'announcement' THEN 1 END) as announcements
-            FROM knowledge_base
+                COUNT(CASE WHEN status = 'published' THEN 1 END) as published_posts,
+                (SELECT COUNT(*) FROM announcements) as announcements
+            FROM blog_posts
         `);
         
         // Revenue Trend
@@ -66,16 +66,20 @@ export const getDashboardAnalytics = async (req, res) => {
         
         // Top Products
         const topProducts = await req.db.all(`
-            SELECT 
+            -- Units of each product in delivered orders, read from the orders' line items (JSON).
+            SELECT
                 p.name,
                 p.price,
-                SUM(CASE WHEN o.status = 'Delivered' THEN 1 ELSE 0 END) as sales_count
+                COALESCE(SUM(sold.qty), 0) as sales_count
             FROM products p
             LEFT JOIN (
-                SELECT json_extract(items, '$[*].id') as product_ids, status
+                SELECT
+                    CAST(COALESCE(json_extract(i.value, '$.product'), json_extract(i.value, '$.id')) AS INTEGER) as product_id,
+                    COALESCE(json_extract(i.value, '$.qty'), json_extract(i.value, '$.quantity'), 1) as qty
                 FROM orders
-                WHERE ${dateCondition}
-            ) o ON json_extract(o.product_ids, '$') LIKE '%' || p.id || '%'
+                JOIN json_each(CASE WHEN json_valid(orders.items) THEN orders.items ELSE '[]' END) i
+                WHERE orders.status = 'Delivered' AND orders.${dateCondition}
+            ) sold ON sold.product_id = p.id
             GROUP BY p.id
             ORDER BY sales_count DESC
             LIMIT 10
@@ -321,6 +325,9 @@ export const getFinancialReport = async (req, res) => {
             ORDER BY month DESC
         `);
         
+        // Queries that join orders with another table must say which created_at they mean.
+        const orderDateCondition = dateCondition.replace('created_at', 'o.created_at');
+
         const topCustomers = await req.db.all(`
             SELECT 
                 u.name,
@@ -330,23 +337,23 @@ export const getFinancialReport = async (req, res) => {
                 AVG(o.totalPrice) as avg_order_value
             FROM users u
             JOIN orders o ON u.id = o.user_id
-            WHERE ${dateCondition}
+            WHERE ${orderDateCondition}
             GROUP BY u.id
             ORDER BY total_spent DESC
             LIMIT 10
         `);
         
+        // Revenue per product category, from each order's line items (stored as JSON).
         const profitAnalysis = await req.db.all(`
-            SELECT 
+            SELECT
                 p.category,
-                SUM(o.totalPrice) as revenue,
-                COUNT(o.id) as orders,
-                AVG(o.totalPrice) as avg_order_value
+                SUM(COALESCE(json_extract(i.value, '$.price'), 0) * COALESCE(json_extract(i.value, '$.qty'), json_extract(i.value, '$.quantity'), 1)) as revenue,
+                COUNT(DISTINCT o.id) as orders,
+                SUM(COALESCE(json_extract(i.value, '$.price'), 0) * COALESCE(json_extract(i.value, '$.qty'), json_extract(i.value, '$.quantity'), 1)) / COUNT(DISTINCT o.id) as avg_order_value
             FROM orders o
-            JOIN (
-                SELECT id, category FROM products
-            ) p ON json_extract(o.items, '$[*].id') LIKE '%' || p.id || '%'
-            WHERE ${dateCondition}
+            JOIN json_each(CASE WHEN json_valid(o.items) THEN o.items ELSE '[]' END) i
+            JOIN products p ON p.id = CAST(COALESCE(json_extract(i.value, '$.product'), json_extract(i.value, '$.id')) AS INTEGER)
+            WHERE ${orderDateCondition}
             GROUP BY p.category
             ORDER BY revenue DESC
         `);
@@ -364,8 +371,15 @@ export const getFinancialReport = async (req, res) => {
 };
 
 export const trackEvent = async (req, res) => {
-    const { event_type, properties, session_id } = req.body;
-    
+    const { event_type, properties, session_id } = req.body || {};
+    // Public endpoint: accept only small, well-formed events so it can't be used to fill the database.
+    if (typeof event_type !== 'string' || !/^[a-z0-9_.:-]{1,60}$/i.test(event_type)) {
+        return res.status(400).json({ message: 'Invalid event type' });
+    }
+    const props = JSON.stringify(properties && typeof properties === 'object' ? properties : {});
+    if (props.length > 2000) return res.status(400).json({ message: 'Event properties are too large' });
+    if (session_id != null && String(session_id).length > 100) return res.status(400).json({ message: 'Invalid session id' });
+
     try {
         await req.db.run(`
             INSERT INTO analytics_events (event_type, user_id, session_id, properties, ip_address, user_agent)
@@ -374,9 +388,9 @@ export const trackEvent = async (req, res) => {
             event_type,
             req.user?.id || null,
             session_id || null,
-            JSON.stringify(properties || {}),
+            props,
             req.ip,
-            req.get('User-Agent')
+            String(req.get('User-Agent') || '').slice(0, 300)
         ]);
         
         res.status(201).json({ message: 'Event tracked successfully' });

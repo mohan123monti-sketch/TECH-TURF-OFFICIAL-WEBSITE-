@@ -1,6 +1,5 @@
 /* --- Enhanced UI/UX Upgrades (2026) --- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+/* Fonts (Inter, JetBrains Mono) are linked from each page's <head> so they load in parallel, not after this file. */
 
 /* 1. Inputs & Buttons: Glow on Hover/Focus */
 input:not([type=checkbox]):not([type=radio]):not([type=range]),
@@ -229,7 +228,10 @@ body::before {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
     pointer-events: none;
     z-index: 50;
-    mix-blend-mode: overlay;
+    /* Normal blending on its own GPU layer: mix-blend-mode made the browser re-blend the
+       whole screen on every frame of scrolling and animation. */
+    opacity: 0.75;
+    transform: translateZ(0);
 }
 
 /* --- 3D Canvas --- */
@@ -382,17 +384,48 @@ body.page-transition-out .page-transition-overlay {
 }
 
 /* --- Utilities --- */
+/* Fade-and-rise on scroll. Only opacity and transform animate: both run on the GPU
+   compositor, so the effect stays smooth while the page scrolls (a blur filter did not). */
 .reveal-hidden {
     opacity: 0;
     transform: translateY(40px) scale(0.98);
-    filter: blur(8px);
-    transition: all 1s var(--transition-curve);
+    transition-property: opacity, transform, background-color, border-color, box-shadow, color;
+    transition-duration: 0.9s;
+    transition-timing-function: var(--transition-curve);
 }
 
 .reveal-active {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
+}
+
+/* Smooth change between pages (Chrome, Edge, Safari 18+; other browsers just load the page).
+   The header is its own layer, so it stays in place while the page content cross-fades under it.
+   The steep ease keeps the moment both pages show at once short, so text doesn't ghost. */
+@view-transition { navigation: auto; }
+#site-header { view-transition-name: tt-header; }
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-group(tt-header) { animation-duration: 0.32s; }
+/* Main content: the old page fades out first, then the new one rises in, so the two never overlap. */
+main { view-transition-name: tt-main; }
+::view-transition-group(tt-main) { animation-duration: 0.42s; }
+::view-transition-old(tt-main) {
+    animation: tt-page-out 0.14s cubic-bezier(0.4, 0, 1, 1) both;
+    mix-blend-mode: normal;
+}
+::view-transition-new(tt-main) {
+    animation: tt-page-in 0.3s cubic-bezier(0, 0, 0.2, 1) 0.12s both;
+    mix-blend-mode: normal;
+}
+@keyframes tt-page-out { to { opacity: 0; } }
+@keyframes tt-page-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    .reveal-hidden { transition-duration: 0.01s; transform: none; }
 }
 
 .animate-float {
@@ -1119,3 +1152,229 @@ body.page-transition-out .page-transition-overlay {
         padding-right: clamp(4rem, 6vw, 8rem);
     }
 }
+
+/* --- Shared form & card components (services, divisions, internship, careers) --- */
+.tt-form-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+}
+
+.tt-form-input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1.25rem;
+    padding: 1rem 1.25rem;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    outline: none;
+    transition: background 0.2s, border-color 0.2s;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.tt-form-input::placeholder { color: rgba(255, 255, 255, 0.25); }
+.tt-form-input:focus { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.3); }
+.tt-form-input:user-invalid { border-color: rgba(248, 113, 113, 0.7); }
+select.tt-form-input { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-opacity='.5' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1.1rem center; padding-right: 3rem; }
+select.tt-form-input option { background: #0b0e14; color: #fff; }
+
+/* Phones: the site forms (contact, services enquiry, careers, internship) were spaced for
+   desktop - ~110px per field and a 48px-padded panel left fields half the screen wide. */
+@media (max-width: 640px) {
+    .tt-fluid-panel:has(form[data-site-form]) {
+        padding: 1.5rem 1.1rem !important;
+        border-radius: 1.75rem !important;
+    }
+    form[data-site-form].space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.1rem !important; }
+    form[data-site-form] .grid.gap-8 { gap: 1.1rem !important; }
+    form[data-site-form] .grid.gap-6 { gap: 1rem !important; }
+    .tt-form-label {
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.62);
+        margin-bottom: 0.45rem;
+    }
+    /* 16px text stops iPhones zooming the page when a field is tapped */
+    .tt-form-input {
+        font-size: 16px;
+        padding: 0.85rem 1rem;
+        border-radius: 1rem;
+    }
+    select.tt-form-input { padding-right: 2.6rem; background-position: right 0.9rem center; }
+    .tt-form-button { width: 100%; justify-content: center; }
+}
+
+.tt-card-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    align-self: flex-start;
+    padding: 0.75rem 1.4rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+}
+
+.tt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Clickable domain cards: opt out of the global orange button:hover glow */
+button.tt-domain-card,
+button.tt-domain-card:hover,
+button.tt-domain-card:focus {
+    background: none;
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    border-radius: 2.5rem;
+    cursor: pointer;
+}
+button.tt-domain-card:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: 4px; }
+
+/* Card / section images (sample illustrations live in /assets/images/samples) */
+.tt-card-media {
+    aspect-ratio: 16 / 10;
+    border-radius: 1.75rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 1.75rem;
+    background: #05080f;
+}
+.tt-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.8s var(--transition-curve);
+}
+.hover-lift:hover .tt-card-media img { transform: scale(1.05); }
+.tt-feature-media {
+    border-radius: 3rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+    background: #05080f;
+}
+.tt-feature-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* --- Phones & tablets: avoid GPU tile glitches over the animated waves background ---
+   The full-screen noise overlay (body::before) is blended with mix-blend-mode: overlay and
+   drawn from an SVG feTurbulence texture. Over a background that changes every frame, mobile
+   GPUs re-blend it tile by tile and some tiles lag behind, showing up as rectangular patches.
+   The reveal animation's filter: blur(...) also leaves each revealed block on its own GPU
+   layer. Both are switched off on touch / small screens. */
+@media (hover: none), (pointer: coarse), (max-width: 1023px) {
+    body::before {
+        display: none !important;
+    }
+
+    .reveal-hidden,
+    .reveal-active {
+        filter: none !important;
+    }
+}
+
+/* Make the HTML `hidden` attribute win over display utilities (.grid, .flex, etc.). */
+[hidden] { display: none !important; }
+
+
+
+/* ---------- Phones: compact 2-per-row tiles for card grids (add class "tt-tiles" to a grid) ---------- */
+@media (max-width: 767px) {
+    .tt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.7rem !important; }
+    .tt-tiles > * { min-width: 0; }
+    .tt-tiles article { padding: 0.65rem !important; border-radius: 1rem !important; }
+    .tt-tiles > button, .tt-tiles > a { border-radius: 1rem !important; }
+    .tt-tiles .tt-card-media { aspect-ratio: 1 / 1 !important; margin-bottom: 0.5rem !important; border-radius: 0.7rem !important; }
+    .tt-tiles .tt-card-media img { width: 100%; height: 100%; object-fit: cover; }
+    .tt-tiles h3 {
+        font-size: 0.8rem !important; line-height: 1.2 !important; letter-spacing: 0 !important;
+        margin-bottom: 0.25rem !important; gap: 0.3rem !important;
+        display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .tt-tiles h3 > :is(i, svg) { display: none; }
+    .tt-tiles p {
+        font-size: 0.7rem !important; line-height: 1.35 !important; margin-bottom: 0.4rem !important;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    /* icon boxes on icon-only cards */
+    .tt-tiles .w-12.h-12 { width: 2.25rem !important; height: 2.25rem !important; margin-bottom: 0.6rem !important; border-radius: 0.7rem !important; }
+    .tt-tiles .w-12.h-12 svg { width: 1rem; height: 1rem; }
+    /* details that don't fit a tile */
+    .tt-tiles ul { display: none; }
+    .tt-tiles .tt-card-cta { font-size: 0.62rem !important; padding: 0.45rem 0.75rem !important; letter-spacing: 0.08em !important; gap: 0.3rem !important; }
+    .tt-tiles .tt-card-cta svg { width: 0.75rem; height: 0.75rem; }
+    /* project cards */
+    .tt-tiles .tt-project-card { padding: 0 !important; }
+    .tt-tiles .tt-project-cover { aspect-ratio: 1 / 1 !important; }
+    .tt-tiles .tt-project-card > div:last-child { padding: 0.55rem 0.65rem 0.7rem !important; }
+    .tt-tiles .tt-project-card > div:last-child > p:first-child { font-size: 0.55rem !important; letter-spacing: 0.1em !important; margin-bottom: 0.2rem !important; -webkit-line-clamp: 1; }
+    .tt-tiles .tt-project-card .flex-wrap { display: none; }
+    .tt-tiles .tt-project-card > div:last-child > span { font-size: 0.58rem !important; letter-spacing: 0.1em !important; }
+    .tt-tiles .tt-status, .tt-tiles .tt-media-badge { transform: scale(0.82); transform-origin: top left; }
+}
+
+
+/* Cookie banner open: hide the floating WhatsApp button so it doesn't cover the banner's buttons */
+html.tt-consent-open #tt-whatsapp { display: none !important; }
+
+/* ---------- Phones: team members as compact cards, 3 per row ---------- */
+@media (max-width: 767px) {
+    .tt-team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0.55rem !important; }
+    .tt-team-grid > article { padding: 0.8rem 0.4rem !important; border-radius: 1rem !important; }
+    .tt-team-grid .tt-avatar-initials, .tt-team-grid img {
+        width: 3rem !important; height: 3rem !important; font-size: 1rem !important;
+        border-radius: 0.9rem !important; margin: 0 auto 0.55rem !important;
+    }
+    .tt-team-grid h3 { font-size: 0.72rem !important; line-height: 1.2 !important; letter-spacing: 0 !important; margin-bottom: 0.2rem !important; }
+    .tt-team-grid h3 + p { font-size: 0.5rem !important; letter-spacing: 0.08em !important; margin-bottom: 0 !important; }
+    .tt-team-grid h3 + p + p { display: none; }
+    .tt-team-grid .tt-chip { margin-top: 0.5rem !important; font-size: 0.55rem !important; padding: 0.25rem 0.5rem !important; }
+}
+
+/* Page heroes fade in with the first paint, by CSS alone. Before, they stayed invisible
+   (.reveal-hidden) until layout.js had downloaded and run, which held back what visitors
+   see first on slow connections. The look is the same as the scroll reveal. */
+@keyframes ttHeroIn {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: none; }
+}
+.reveal-hidden:has(h1),
+.home-hero > .reveal-hidden,
+.dv-hero > .reveal-hidden {
+    animation: ttHeroIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.home-hero > .home-hero-visual.reveal-hidden,
+.dv-hero > .dv-hero-visual.reveal-hidden {
+    animation-delay: 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .reveal-hidden:has(h1),
+    .home-hero > .reveal-hidden,
+    .dv-hero > .reveal-hidden { animation: none; opacity: 1; transform: none; }
+}
+

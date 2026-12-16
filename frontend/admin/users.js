@@ -1,178 +1,191 @@
-// Users Page Logic
-// Note: API_BASE_URL and window.showToast are provided by admin-layout.js
+// Users & Access: roles, suspensions and new team accounts. The server re-checks every change
+// (backend/config/roles.js), so the limits shown here are for clarity, not security.
+(function () {
+    const $ = (sel) => document.querySelector(sel);
+    const esc = (v) => window.ttAdmin.esc(v);
 
-let users = [];
-
-async function loadUsers() {
-    const token = localStorage.getItem('tt_token');
-    try {
-        const response = await fetch(`${window.API_BASE_URL}/users`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `Failed to load users (${response.status})`);
-        }
-
-        const data = await response.json();
-        users = Array.isArray(data) ? data : (data.users || data.items || []);
-        renderUsers();
-    } catch (error) {
-        console.error('Error loading users:', error);
-        window.showToast(error.message || 'Failed to load users', 'error');
-    }
-}
-
-function renderUsers() {
-    const tbody = document.getElementById('users-tbody');
-    if (!tbody) return;
-
-    if (users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">No users found.</td></tr>';
-        return;
-    }
-
-    tbody.innerHTML = users.map(user => {
-        const roleColors = {
-            superadmin: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-            admin: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-            product_manager: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
-            content_manager: 'bg-lime-500/10 text-lime-400 border-lime-500/20',
-            support_agent: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-            user: 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-        };
-
-        const roleDisplay = user.role?.replace(/_/g, ' ') || 'user';
-
-        return `
-            <tr class="hover:bg-gray-700/30 transition-colors">
-                <td class="p-4 flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-sm font-bold text-white">
-                        ${user.name?.charAt(0).toUpperCase() || 'U'}
-                    </div>
-                    <div>
-                        <div class="font-medium">${user.name || 'N/A'}</div>
-                        <div class="text-xs text-gray-500">${user.email}</div>
-                    </div>
-                </td>
-                <td class="p-4">
-                    <span class="px-3 py-1 text-xs font-semibold rounded-full border ${roleColors[user.role] || roleColors['user']}">
-                        ${roleDisplay.charAt(0).toUpperCase() + roleDisplay.slice(1)}
-                    </span>
-                </td>
-                <td class="p-4 text-gray-400">${new Date(user.created_at).toLocaleDateString()}</td>
-                <td class="p-4 text-right">
-                    <button onclick="editUser('${user.id}')" class="text-blue-400 hover:text-blue-300">
-                        <i data-lucide="user-cog" class="w-4 h-4"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    if (window.lucide) lucide.createIcons();
-}
-
-function openInviteModal() {
-    const modal = document.getElementById('invite-modal');
-    const form = document.getElementById('invite-form');
-    form.reset();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-}
-
-function closeInviteModal() {
-    const modal = document.getElementById('invite-modal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-}
-
-async function updateUserRole(userId, role) {
-    const token = localStorage.getItem('tt_token');
-    try {
-        // Assume an endpoint exists to update user roles by an admin
-        const response = await fetch(`${window.API_BASE_URL}/users/${userId}/role`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ role: role })
-        });
-
-        if (response.ok) {
-            window.showToast(`Role for user updated to ${role}`, 'success');
-            loadUsers();
-        } else {
-            const errorData = await response.json();
-            console.error('Error updating role:', errorData);
-            window.showToast(errorData.message || 'Error updating user role', 'error');
-        }
-    } catch (error) {
-        console.error('Network error updating role:', error);
-        window.showToast('Network error updating role', 'error');
-    }
-}
-
-async function inviteUser(event) {
-    event.preventDefault();
-    // We do not require admin token for the initial 'register' call, only for role update later.
-    const form = event.target;
-
-    const userData = {
-        name: form.username.value,
-        email: form.email.value,
-        password: form.password.value,
-        role: form.role.value
+    const ROLES = {
+        superadmin: { label: 'Super admin', can: 'Everything, including managing admins.' },
+        admin: { label: 'Admin', can: 'Everything except managing other admins.' },
+        content_manager: { label: 'Content manager', can: 'Projects, blog, internships, careers, announcements, media.' },
+        product_manager: { label: 'Product manager', can: 'Products, orders, promo codes, media.' },
+        support_agent: { label: 'Support agent', can: 'Form submissions and newsletter list.' },
+        user: { label: 'Customer', can: 'No admin access.' }
     };
+    const STAFF = ['superadmin', 'admin', 'content_manager', 'product_manager', 'support_agent'];
+    const BLOCKED = ['suspended', 'banned', 'inactive', 'disabled'];
 
-    try {
-        // Use the register endpoint for invitation
-        const response = await fetch(`${window.API_BASE_URL}/auth/register`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(userData)
-        });
+    let users = [];
+    const me = (() => {
+        try { return JSON.parse(atob(window.getAuthToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }
+    })();
+    const iAmSuper = () => window.ttAdminRole === 'superadmin';
+    const isBlocked = (u) => BLOCKED.includes(String(u.account_status || 'active').toLowerCase());
+    // Roles this person may hand out: only a super admin can grant admin rights.
+    const grantable = () => Object.keys(ROLES).filter(r => iAmSuper() || !['admin', 'superadmin'].includes(r));
+    // Can I change this account at all?
+    const canManage = (u) => String(u.id) !== String(me.id) && (iAmSuper() || !['admin', 'superadmin'].includes(u.role));
 
-        if (response.ok) {
-            const data = await response.json();
-            // If the role is not 'user', try to update it via an admin endpoint
-            if (userData.role !== 'user') {
-                // The `data.user.id` is the new user's ID returned by the register endpoint
-                await updateUserRole(data.user.id, userData.role);
-            }
-
-            window.showToast('User invited successfully', 'success');
-            closeInviteModal();
-            loadUsers();
-        } else {
-            // Improved Error Handling: Parse server response for specific message
-            try {
-                const errorData = await response.json();
-                window.showToast(errorData.message || 'Error inviting user', 'error');
-            } catch (e) {
-                window.showToast('Error inviting user (Unknown response format)', 'error');
-            }
+    async function load() {
+        try {
+            users = await ttAdmin.api('/admin/users/enhanced');
+            render();
+        } catch (error) {
+            $('#u-body').innerHTML = `<tr><td colspan="6" class="text-center text-red-300 py-10">${esc(error.message)}</td></tr>`;
         }
-    } catch (error) {
-        console.error('Error inviting user:', error);
-        window.showToast('Network error inviting user', 'error');
-    }
-}
-
-function editUser(id) {
-    const currentUser = users.find(user => String(user.id) === String(id));
-    if (!currentUser) {
-        window.showToast('User not found', 'error');
-        return;
     }
 
-    const nextRole = prompt('Enter a new role for this user:', currentUser.role || 'user');
-    if (!nextRole) return;
+    function renderRoleCards() {
+        $('#u-roles').innerHTML = STAFF.map(r => {
+            const n = users.filter(u => u.role === r).length;
+            return `<div class="tt-admin-card px-4 py-3">
+                <div class="flex items-center justify-between"><p class="text-sm font-bold text-white">${ROLES[r].label}</p><span class="text-xs text-gray-400">${n}</span></div>
+                <p class="text-xs text-gray-500 mt-1 leading-snug">${ROLES[r].can}</p>
+            </div>`;
+        }).join('');
+    }
 
-    updateUserRole(id, nextRole.trim());
-}
+    function render() {
+        renderRoleCards();
+        const q = $('#u-search').value.trim().toLowerCase();
+        const f = $('#u-filter').value;
+        const rows = users.filter(u =>
+            (!q || `${u.name} ${u.email}`.toLowerCase().includes(q)) &&
+            (f === 'all' || (f === 'staff' && STAFF.includes(u.role)) || (f === 'user' && !STAFF.includes(u.role)) || (f === 'suspended' && isBlocked(u))))
+            .sort((a, b) => (STAFF.indexOf(a.role) + 1 || 99) - (STAFF.indexOf(b.role) + 1 || 99) || String(a.name).localeCompare(String(b.name)));
 
-document.addEventListener('DOMContentLoaded', loadUsers);
+        $('#u-body').innerHTML = rows.length ? rows.map(u => {
+            const manage = canManage(u);
+            const roleKey = ROLES[u.role] ? u.role : 'user';
+            const options = [...new Set([roleKey, ...grantable()])]
+                .map(r => `<option value="${r}" ${r === roleKey ? 'selected' : ''}>${ROLES[r].label}</option>`).join('');
+            const blocked = isBlocked(u);
+            return `<tr data-id="${u.id}">
+                <td class="max-w-[18rem]">
+                    <p class="font-bold text-white truncate">${esc(u.name || '—')}${String(u.id) === String(me.id) ? ' <span class="tt-admin-chip">You</span>' : ''}</p>
+                    <p class="text-xs text-gray-500 truncate">${esc(u.email)}</p>
+                </td>
+                <td>${manage
+                    ? `<select class="tt-admin-input !py-1.5 !w-44 text-sm" data-role aria-label="Role for ${esc(u.email)}">${options}</select>`
+                    : `<span class="tt-admin-chip">${ROLES[roleKey].label}</span>`}</td>
+                <td><span class="tt-admin-badge ${blocked ? 'tt-admin-badge-new' : 'tt-admin-badge-done'}">${blocked ? 'Suspended' : 'Active'}</span></td>
+                <td class="text-gray-400 whitespace-nowrap">${esc(ttAdmin.date(u.created_at))}</td>
+                <td class="text-gray-400 whitespace-nowrap">${esc(u.last_login ? ttAdmin.date(u.last_login, true) : '—')}</td>
+                <td class="whitespace-nowrap">${manage ? `
+                    <button type="button" class="tt-admin-icon-btn" data-suspend title="${blocked ? 'Reactivate' : 'Suspend (blocks sign-in)'}" aria-label="${blocked ? 'Reactivate' : 'Suspend'}">
+                        <i data-lucide="${blocked ? 'unlock' : 'ban'}" class="w-4 h-4"></i></button>
+                    <button type="button" class="tt-admin-icon-btn text-red-300" data-delete title="Delete account" aria-label="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                </td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="6" class="text-center text-gray-500 py-10">No users match.</td></tr>';
+        if (window.lucide) lucide.createIcons();
+    }
+
+    async function changeRole(u, select) {
+        const role = select.value;
+        if (role === u.role) return;
+        const promoting = ['admin', 'superadmin'].includes(role);
+        if (!confirm(`Change ${u.email} to ${ROLES[role].label}?\n\n${ROLES[role].can}${promoting ? '\n\nThis gives full access to the admin panel.' : ''}`)) {
+            select.value = u.role;
+            return;
+        }
+        try {
+            await ttAdmin.api(`/admin/users/${u.id}/role`, { method: 'PUT', body: { role } });
+            u.role = role;
+            window.showToast(`${u.email} is now ${ROLES[role].label}`, 'success');
+            render();
+        } catch (error) {
+            select.value = u.role;
+            window.showToast(error.message, 'error');
+        }
+    }
+
+    async function toggleSuspend(u) {
+        const next = isBlocked(u) ? 'active' : 'suspended';
+        if (next === 'suspended' && !confirm(`Suspend ${u.email}? They will be signed out and cannot sign in until reactivated.`)) return;
+        try {
+            await ttAdmin.api(`/admin/users/${u.id}/status`, { method: 'PUT', body: { account_status: next } });
+            u.account_status = next;
+            window.showToast(next === 'active' ? 'Account reactivated' : 'Account suspended', 'success');
+            render();
+        } catch (error) {
+            window.showToast(error.message, 'error');
+        }
+    }
+
+    async function remove(u) {
+        if (!confirm(`Delete the account ${u.email}? Their orders stay, but the account and its saved data are removed. This cannot be undone.\n\nTip: suspending keeps the account but blocks sign-in.`)) return;
+        try {
+            await ttAdmin.api(`/users/${u.id}`, { method: 'DELETE' });
+            window.showToast('Account deleted', 'success');
+            load();
+        } catch (error) {
+            window.showToast(error.message, 'error');
+        }
+    }
+
+    // ---------- Add team member ----------
+    function generatePassword() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%*-_';
+        const bytes = crypto.getRandomValues(new Uint32Array(16));
+        return [...bytes].map(b => chars[b % chars.length]).join('');
+    }
+    function openDrawer() {
+        const form = $('#u-form');
+        form.reset();
+        $('#u-role').innerHTML = grantable().filter(r => r !== 'user')
+            .map(r => `<option value="${r}" ${r === 'content_manager' ? 'selected' : ''}>${ROLES[r].label}</option>`).join('');
+        $('#u-role-help').textContent = ROLES[$('#u-role').value].can;
+        $('#u-password').value = generatePassword();
+        $('#u-error').textContent = '';
+        $('#u-drawer').classList.remove('hidden');
+        $('#u-drawer').classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => $('#u-name').focus(), 50);
+    }
+    function closeDrawer() {
+        $('#u-drawer').classList.add('hidden');
+        $('#u-drawer').classList.remove('flex');
+    }
+    async function create(e) {
+        e.preventDefault();
+        const form = $('#u-form');
+        if (!form.reportValidity()) return;
+        const body = { name: form.name.value.trim(), email: form.email.value.trim(), role: form.role.value, password: form.password.value, account_status: 'active' };
+        $('#u-save').disabled = true;
+        try {
+            await ttAdmin.api('/admin/users/enhanced', { method: 'POST', body });
+            closeDrawer();
+            window.showToast(`Account created for ${body.email}. Share the temporary password with them privately.`, 'success');
+            load();
+        } catch (error) {
+            $('#u-error').textContent = error.message;
+        } finally {
+            $('#u-save').disabled = false;
+        }
+    }
+
+    function ready(cb) { if (window.ttAdmin && window.ttAdminRole) cb(); else setTimeout(() => ready(cb), 50); }
+    ready(() => {
+        $('#u-search').addEventListener('input', render);
+        $('#u-filter').addEventListener('change', render);
+        $('#u-body').addEventListener('change', (e) => {
+            const sel = e.target.closest('[data-role]');
+            const u = sel && users.find(x => String(x.id) === e.target.closest('tr').dataset.id);
+            if (u) changeRole(u, sel);
+        });
+        $('#u-body').addEventListener('click', (e) => {
+            const u = users.find(x => String(x.id) === e.target.closest('tr')?.dataset.id);
+            if (!u) return;
+            if (e.target.closest('[data-suspend]')) toggleSuspend(u);
+            if (e.target.closest('[data-delete]')) remove(u);
+        });
+        $('#u-add').addEventListener('click', openDrawer);
+        $('#u-form').addEventListener('submit', create);
+        $('#u-role').addEventListener('change', () => { $('#u-role-help').textContent = ROLES[$('#u-role').value].can; });
+        $('#u-generate').addEventListener('click', () => { $('#u-password').value = generatePassword(); });
+        document.querySelectorAll('[data-close-drawer]').forEach(b => b.addEventListener('click', closeDrawer));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+        load();
+    });
+})();

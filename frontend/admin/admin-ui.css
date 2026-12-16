@@ -1,0 +1,289 @@
+/* ==========================================================================
+   Tech Turf admin theme — matches the public website:
+   near-black space background with the blue → orange horizon glow, frosted
+   glass panels, the floating pill header, orange gradient call-to-action
+   buttons and heavy uppercase Inter headings.
+   Loaded by every admin page after style.css.
+   ========================================================================== */
+:root {
+    --tt-bg: #020408;
+    --tt-orange: #fb5303;
+    --tt-orange-2: #ff7a2e;
+    --tt-orange-soft: rgba(251, 83, 3, 0.14);
+    --tt-blue: #021d79;
+    --tt-blue-soft: rgba(2, 29, 121, 0.28);
+    --tt-glass: rgba(10, 12, 18, 0.55);
+    --tt-glass-strong: rgba(8, 10, 16, 0.82);
+    --tt-line: rgba(255, 255, 255, 0.08);
+    --tt-line-strong: rgba(255, 255, 255, 0.16);
+    --tt-text-dim: rgba(255, 255, 255, 0.55);
+    --tt-text-faint: rgba(255, 255, 255, 0.35);
+    --tt-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Page background: the website's horizon glow, static so dashboards stay light ---------- */
+html, body { background: var(--tt-bg) !important; }
+body { font-family: 'Inter', sans-serif; color: #e5e7eb; }
+body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+        radial-gradient(55% 32% at 10% 104%, rgba(22, 58, 220, 0.42), transparent 72%),
+        radial-gradient(50% 30% at 88% 105%, rgba(251, 83, 3, 0.40), transparent 72%),
+        radial-gradient(35% 18% at 52% 103%, rgba(255, 122, 46, 0.16), transparent 72%),
+        radial-gradient(40% 35% at 100% 0%, rgba(22, 58, 220, 0.10), transparent 70%);
+}
+body::after { /* fine grain like the site's waves, keeps large dark areas from banding */
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#three-container { display: none !important; } /* old pages: the static glow replaces the 3D scene */
+#app-container { position: relative; z-index: 1; }
+
+/* ---------- Sidebar: floating glass panel ---------- */
+#sidebar-container {
+    margin: .75rem 0 .75rem .75rem; width: 16rem; border-radius: 1.75rem !important;
+    background:
+        linear-gradient(180deg, var(--tt-blue-soft) 0%, rgba(6, 9, 20, 0) 30%, rgba(6, 9, 20, 0) 72%, var(--tt-orange-soft) 100%),
+        rgba(6, 9, 20, 0.62) !important;
+    backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    overflow: hidden;
+}
+.tt-side-brand { display: flex; align-items: center; gap: .7rem; padding: 1.4rem 1.25rem 1rem; }
+.tt-side-brand img { width: 2.4rem; height: 2.4rem; object-fit: contain; border-radius: .7rem; background: #fff; padding: .2rem; }
+.tt-side-brand-name { font-weight: 900; font-size: 1.05rem; letter-spacing: -0.02em; text-transform: uppercase; color: #fff; line-height: 1; }
+.tt-side-brand-tag {
+    display: inline-flex; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px;
+    font-size: .6rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2));
+}
+.tt-side-group { padding-top: 1.1rem; }
+.tt-side-group:first-child { padding-top: .25rem; }
+.tt-side-heading {
+    padding: 0 .9rem .45rem; font-size: .62rem; font-weight: 800; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--tt-text-faint);
+}
+.tt-side-link {
+    position: relative; width: 100%; display: flex; align-items: center; gap: .75rem;
+    padding: .6rem .9rem; border-radius: .9rem; font-size: .86rem; font-weight: 600;
+    color: var(--tt-text-dim); transition: color .25s var(--tt-ease), background-color .25s var(--tt-ease);
+}
+.tt-side-link svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; transition: color .25s; }
+.tt-side-link:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+.tt-side-link.is-active {
+    color: #fff; background: linear-gradient(90deg, rgba(251, 83, 3, 0.18), rgba(251, 83, 3, 0.04) 70%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(251, 83, 3, 0.22);
+}
+.tt-side-link.is-active svg { color: var(--tt-orange-2); }
+.tt-side-link.is-active::before {
+    content: ""; position: absolute; left: -.75rem; top: 22%; bottom: 22%; width: 3px; border-radius: 3px;
+    background: linear-gradient(180deg, var(--tt-orange), var(--tt-orange-2)); box-shadow: 0 0 12px rgba(251, 83, 3, .9);
+}
+.tt-admin-more > summary { list-style: none; }
+.tt-admin-more > summary::-webkit-details-marker { display: none; }
+.tt-admin-more > summary svg { transition: transform .25s; }
+.tt-admin-more[open] > summary svg { transform: rotate(180deg); }
+.tt-side-foot { padding: .9rem; border-top: 1px solid var(--tt-line); display: grid; gap: .5rem; }
+
+/* ---------- Top bar: the website's floating pill header ---------- */
+#topbar-container {
+    margin: .75rem .75rem 0; height: 4rem; border-radius: 999px !important;
+    padding-left: 1.4rem !important; padding-right: .6rem !important;
+    background:
+        linear-gradient(90deg, var(--tt-blue-soft) 0%, rgba(6, 9, 20, 0) 35%, rgba(6, 9, 20, 0) 70%, var(--tt-orange-soft) 100%),
+        rgba(6, 9, 20, 0.62) !important;
+    backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    position: relative; z-index: 20;
+}
+#topbar-container #page-title { text-transform: uppercase; font-weight: 900; letter-spacing: -0.01em; font-size: 1rem; }
+.tt-top-crumb { font-size: .62rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--tt-text-faint); }
+.tt-top-avatar {
+    width: 2.6rem; height: 2.6rem; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2));
+    box-shadow: 0 8px 22px -8px rgba(251, 83, 3, .8);
+}
+main { position: relative; }
+
+/* ---------- Page headings (like the site's hero titles and eyebrow chips) ---------- */
+.tt-admin-eyebrow {
+    display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border-radius: 999px;
+    font-size: .62rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.75);
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--tt-line); margin-bottom: .8rem;
+}
+.tt-admin-eyebrow::before { content: ""; width: .4rem; height: .4rem; border-radius: 999px; background: var(--tt-orange); box-shadow: 0 0 10px var(--tt-orange); }
+main h1 { text-transform: uppercase; font-weight: 900 !important; letter-spacing: -0.035em !important; line-height: 1 !important; color: #fff; }
+main h1 + p, .tt-admin-lead { color: var(--tt-text-dim) !important; }
+
+/* ---------- Buttons ---------- */
+.tt-admin-btn-primary,
+.tt-admin-btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .68rem 1.25rem; border-radius: 999px; font-weight: 700; font-size: .85rem;
+    transition: filter .2s, box-shadow .2s, background-color .2s, border-color .2s, opacity .2s; white-space: nowrap;
+}
+.tt-admin-btn-primary {
+    color: #fff; background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2));
+    box-shadow: 0 8px 22px -8px rgba(251, 83, 3, .8);
+}
+.tt-admin-btn-primary:hover { filter: brightness(1.08); box-shadow: 0 10px 26px -6px rgba(251, 83, 3, .95); }
+.tt-admin-btn-secondary { color: #fff; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); }
+.tt-admin-btn-secondary:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+.tt-admin-btn-primary:disabled, .tt-admin-btn-secondary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.tt-admin-btn-danger { color: #fca5a5 !important; border-color: rgba(239, 68, 68, .35) !important; }
+.tt-admin-btn-danger:hover { background: rgba(239, 68, 68, .12) !important; }
+
+.tt-admin-icon-btn {
+    width: 2.3rem; height: 2.3rem; border-radius: 999px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff;
+    transition: background-color .2s, border-color .2s, color .2s;
+}
+.tt-admin-icon-btn:hover:not(:disabled) { background: rgba(251, 83, 3, 0.14); border-color: rgba(251, 83, 3, 0.4); }
+.tt-admin-icon-btn:disabled { opacity: .2; cursor: default; }
+
+/* ---------- Forms (same as the website's tt-form-*) ---------- */
+.tt-admin-label {
+    display: block; font-size: .66rem; font-weight: 800; color: rgba(255, 255, 255, 0.5);
+    margin-bottom: .55rem; text-transform: uppercase; letter-spacing: .18em;
+}
+.tt-admin-help { font-size: .75rem; color: var(--tt-text-faint); margin-top: .4rem; }
+.tt-admin-input {
+    width: 100%; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1rem; padding: .8rem 1.1rem; color: #fff; font-size: .9rem; font-weight: 500; outline: none;
+    transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.tt-admin-input:focus { border-color: rgba(251, 83, 3, 0.6); background: rgba(255, 255, 255, 0.08); box-shadow: 0 0 0 4px rgba(251, 83, 3, 0.12); }
+.tt-admin-input::placeholder { color: rgba(255, 255, 255, 0.28); }
+select.tt-admin-input {
+    appearance: none; cursor: pointer; padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-opacity='.5' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+}
+select.tt-admin-input option, select.tt-admin-input optgroup { background: #0b0e14; color: #fff; }
+textarea.tt-admin-input { resize: vertical; line-height: 1.55; }
+input[type="checkbox"] { accent-color: var(--tt-orange); }
+
+/* ---------- Chips, badges, status switch ---------- */
+.tt-admin-chip {
+    display: inline-flex; align-items: center; padding: .2rem .65rem; border-radius: 999px;
+    font-size: .7rem; font-weight: 600; color: rgba(255, 255, 255, 0.72); background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1); max-width: 100%;
+}
+.tt-admin-chip-accent { color: #fdba74; background: rgba(251, 83, 3, .12); border-color: rgba(251, 83, 3, .35); }
+
+.tt-admin-status {
+    display: inline-flex; align-items: center; gap: .45rem; flex-shrink: 0;
+    padding: .38rem .8rem; border-radius: 999px; font-size: .72rem; font-weight: 700;
+    color: rgba(255,255,255,.55); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-color .2s, border-color .2s;
+}
+.tt-admin-status:hover { background: rgba(255, 255, 255, 0.08); }
+.tt-admin-status .tt-admin-dot { width: .5rem; height: .5rem; border-radius: 999px; background: rgba(255,255,255,.3); }
+.tt-admin-status.is-on { color: #86efac; border-color: rgba(34, 197, 94, .35); background: rgba(34, 197, 94, .08); }
+.tt-admin-status.is-on .tt-admin-dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+.tt-admin-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .65rem; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .02em; }
+.tt-admin-badge-new { color: #fdba74; background: rgba(251, 83, 3, .16); }
+.tt-admin-badge-progress { color: #93c5fd; background: rgba(59, 130, 246, .16); }
+.tt-admin-badge-done { color: #86efac; background: rgba(34, 197, 94, .13); }
+.tt-admin-badge-muted { color: rgba(255,255,255,.55); background: rgba(255, 255, 255, .06); }
+
+/* ---------- Cards and stats (frosted glass like the site's cards) ---------- */
+.tt-admin-card {
+    background: var(--tt-glass); border: 1px solid var(--tt-line); border-radius: 1.5rem;
+    backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.4), 0 20px 60px -10px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+.tt-admin-stat { padding: 1.3rem 1.4rem; display: block; position: relative; overflow: hidden; transition: transform .35s var(--tt-ease), border-color .25s, background-color .25s; }
+.tt-admin-stat::after { /* the website's orange glow, revealed on hover */
+    content: ""; position: absolute; right: -30%; bottom: -60%; width: 80%; height: 90%; border-radius: 999px;
+    background: radial-gradient(closest-side, rgba(251, 83, 3, .35), transparent); opacity: 0; transition: opacity .35s;
+}
+a.tt-admin-stat:hover { transform: translateY(-3px); border-color: var(--tt-line-strong); }
+a.tt-admin-stat:hover::after { opacity: 1; }
+.tt-admin-stat-value { font-size: 2.1rem; font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: #fff; position: relative; }
+.tt-admin-stat-label { font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .18em; color: rgba(255,255,255,.5); }
+.tt-admin-stat-note { font-size: .76rem; color: var(--tt-text-faint); margin-top: .45rem; position: relative; }
+.tt-admin-stat.is-warn .tt-admin-stat-value { background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tt-admin-section-title { font-size: .66rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.45); margin-bottom: .8rem; }
+.tt-admin-panel-title { font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: .95rem; color: #fff; }
+
+/* ---------- Tabs (pills; active uses the orange gradient) ---------- */
+.tt-admin-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+.tt-admin-tab {
+    padding: .48rem .95rem; border-radius: 999px; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.6);
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); display: inline-flex; gap: .45rem; align-items: center;
+    transition: color .2s, background-color .2s, border-color .2s;
+}
+.tt-admin-tab:hover { color: #fff; border-color: rgba(255,255,255,.25); }
+.tt-admin-tab.is-active { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2)); box-shadow: 0 8px 22px -10px rgba(251, 83, 3, .9); }
+.tt-admin-tab .tt-admin-tab-count { font-size: .68rem; opacity: .75; }
+.tt-admin-tab.is-active .tt-admin-badge-new { background: rgba(0,0,0,.25); color: #fff; }
+
+/* ---------- Image thumbnails in editors ---------- */
+.tt-admin-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tt-admin-thumbs:empty { display: none; }
+.tt-admin-thumbs figure { width: 5.5rem; height: 4rem; border-radius: .75rem; overflow: hidden; background: rgba(255,255,255,.05); border: 1px solid var(--tt-line); }
+.tt-admin-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.tt-admin-thumbs figcaption { position: absolute; left: .25rem; bottom: .25rem; font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; background: var(--tt-orange); color: #fff; padding: 0 .35rem; border-radius: .35rem; }
+
+/* ---------- Drawer (editors, submission viewer) ---------- */
+.tt-admin-drawer { position: fixed; inset: 0; z-index: 80; justify-content: flex-end; background: rgba(2, 4, 8, .65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tt-admin-drawer-panel {
+    width: 100%; max-width: 44rem; height: calc(100% - 1.5rem); margin: .75rem; display: flex; flex-direction: column;
+    border-radius: 1.75rem; overflow: hidden;
+    background:
+        linear-gradient(180deg, var(--tt-blue-soft) 0%, rgba(6, 9, 20, 0) 22%, rgba(6, 9, 20, 0) 82%, var(--tt-orange-soft) 100%),
+        var(--tt-glass-strong);
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9);
+    animation: tt-drawer-in .45s var(--tt-ease);
+}
+.tt-admin-drawer-panel h2 { text-transform: uppercase; font-weight: 900; letter-spacing: -0.01em; }
+@keyframes tt-drawer-in { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Tables ---------- */
+.tt-admin-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.tt-admin-table th { text-align: left; font-size: .62rem; text-transform: uppercase; letter-spacing: .18em; color: rgba(255,255,255,.4); font-weight: 800; padding: .9rem 1rem; border-bottom: 1px solid var(--tt-line); white-space: nowrap; }
+.tt-admin-table td { padding: .85rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, .04); color: #e5e7eb; vertical-align: middle; }
+.tt-admin-table tr:last-child td { border-bottom: 0; }
+.tt-admin-table tr.is-clickable { cursor: pointer; }
+.tt-admin-table tr.is-clickable:hover td { background: rgba(255, 255, 255, .035); }
+.tt-admin-table tr.is-unread td:first-child { box-shadow: inset 3px 0 0 var(--tt-orange); }
+
+/* Toasts from admin-layout.js */
+.tt-admin-toast { border-radius: 999px !important; }
+
+/* ---------- Scrollbars ---------- */
+main::-webkit-scrollbar, .custom-scrollbar::-webkit-scrollbar, .tt-admin-drawer-panel *::-webkit-scrollbar { width: 8px; height: 8px; }
+main::-webkit-scrollbar-thumb, .custom-scrollbar::-webkit-scrollbar-thumb, .tt-admin-drawer-panel *::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+main::-webkit-scrollbar-track, .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+@media (min-width: 768px) { #tt-admin-menu-btn { display: none; } }
+
+/* ---------- Small screens: the sidebar slides in over the page ---------- */
+@media (max-width: 767px) {
+    #topbar-container { margin: .5rem .5rem 0; }
+    #sidebar-container.tt-admin-sidebar-open {
+        position: fixed; inset: 0 auto 0 0; z-index: 70; margin: .5rem; height: calc(100% - 1rem);
+        background: var(--tt-glass-strong) !important;
+    }
+}
+
+/* ---------- Older admin screens: bring their buttons and headings into the theme ---------- */
+main button.bg-white.text-black,
+main a.bg-white.text-black {
+    background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2)) !important;
+    color: #fff !important; border-radius: 999px !important; box-shadow: 0 8px 22px -8px rgba(251, 83, 3, .8);
+}
+main button.bg-white.text-black:hover, main a.bg-white.text-black:hover { filter: brightness(1.08); }
+.tt-admin-drawer-panel button.bg-white.text-black, #post-modal button.bg-white.text-black {
+    background: linear-gradient(135deg, var(--tt-orange), var(--tt-orange-2)) !important; color: #fff !important; border-radius: 999px !important;
+}
+#post-modal > div { background: var(--tt-glass-strong) !important; border-radius: 1.75rem !important; }
+#post-modal input, #post-modal select, #post-modal textarea { border-radius: 1rem !important; }
+#post-modal h2 { text-transform: uppercase; font-weight: 900; }

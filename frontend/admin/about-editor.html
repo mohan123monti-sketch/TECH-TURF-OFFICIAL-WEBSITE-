@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Turf - Admin About Us Page</title>
+    <link rel="stylesheet" href="/src/css/tailwind.generated.css">
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
+    <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="admin-ui.css">
+    <script src="/src/js/pages/about-content.js" defer></script>
+    <script src="admin-layout.js" defer></script>
+    <script src="about-editor.js" defer></script>
+    <style>
+        .ae-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+        @media (max-width: 1023px) { .ae-layout { grid-template-columns: minmax(0, 1fr); } }
+        .ae-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: .35rem; padding: .75rem; }
+        @media (max-width: 1023px) { .ae-nav { position: static; flex-direction: row; overflow-x: auto; } }
+        .ae-nav button { display: flex; align-items: center; gap: .6rem; padding: .65rem .85rem; border-radius: .9rem; font-size: .85rem;
+            font-weight: 700; color: rgba(255,255,255,.6); text-align: left; white-space: nowrap; border: 1px solid transparent; background: none; }
+        .ae-nav button svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+        .ae-nav button:hover { color: #fff; background: rgba(255,255,255,.04); box-shadow: none; }
+        .ae-nav button.is-active { color: #fff; background: rgba(251,83,3,.14); border-color: rgba(251,83,3,.35); }
+        .ae-nav button .ae-dot { width: .45rem; height: .45rem; border-radius: 999px; background: #FB5303; margin-left: auto; box-shadow: 0 0 8px #FB5303; }
+        .ae-field + .ae-field { margin-top: 1.25rem; }
+        .ae-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+        @media (max-width: 640px) { .ae-row { grid-template-columns: minmax(0, 1fr); } }
+        .ae-item { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); border-radius: 1.1rem; padding: 1rem 1.1rem 1.1rem; }
+        .ae-item + .ae-item { margin-top: .75rem; }
+        .ae-item-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; }
+        .ae-item-title { font-weight: 800; font-size: .85rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ae-item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+        .ae-item-grid .ae-wide { grid-column: 1 / -1; }
+        @media (max-width: 640px) { .ae-item-grid { grid-template-columns: minmax(0, 1fr); } }
+        .ae-icon-input { display: flex; align-items: center; gap: .6rem; }
+        .ae-icon-preview { width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: .8rem; display: flex; align-items: center; justify-content: center;
+            background: rgba(251,83,3,.12); border: 1px solid rgba(251,83,3,.3); color: #FB8A3D; }
+        .ae-icon-preview svg { width: 1.1rem; height: 1.1rem; }
+        .ae-image { display: flex; align-items: center; gap: .75rem; }
+        .ae-image img, .ae-image .ae-image-empty { width: 3.5rem; height: 3.5rem; border-radius: 1rem; object-fit: cover; flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.3); }
+        .ae-savebar { position: sticky; bottom: 0; z-index: 5; margin-top: 1.5rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+            padding: .9rem 1.1rem; border-radius: 1.25rem; background: rgba(8,10,16,.85); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(16px); }
+        .ae-status { font-size: .8rem; color: rgba(255,255,255,.55); margin-right: auto; }
+        .ae-status.is-dirty { color: #FDBA74; }
+    </style>
+</head>
+
+<body data-3d-enabled="true" class="text-white font-sans antialiased overflow-hidden">
+    <div id="three-container" class="fixed inset-0 -z-50"></div>
+
+    <div id="app-container" class="flex h-screen overflow-hidden relative z-10">
+        <aside id="sidebar-container" class="w-64 iphone-glass border-r border-white/5 hidden md:flex flex-col"></aside>
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header id="topbar-container" class="h-16 iphone-glass border-b border-white/5 flex items-center justify-between px-6"></header>
+            <main class="flex-1 overflow-x-hidden overflow-y-auto p-6" id="ae-scroll">
+                <div class="flex flex-wrap justify-between items-end gap-4 mb-8">
+                    <div>
+                        <span class="tt-admin-eyebrow">Website</span>
+                        <h1 class="text-2xl md:text-3xl">About Us Page</h1>
+                        <p class="mt-2 text-sm">Edit the text, people and lists on the public About Us page. Changes go live when you save.</p>
+                    </div>
+                    <a href="/pages/about.html" target="_blank" rel="noopener" class="tt-admin-btn-secondary">
+                        <i data-lucide="external-link" class="w-4 h-4"></i> View page
+                    </a>
+                </div>
+
+                <div class="ae-layout">
+                    <nav class="ae-nav tt-admin-card" id="ae-nav" aria-label="Page sections"></nav>
+                    <div>
+                        <section class="tt-admin-card p-6 md:p-8" id="ae-panel" aria-live="polite">
+                            <p class="text-white/50 text-sm">Loading the page content…</p>
+                        </section>
+                        <div class="ae-savebar">
+                            <span class="ae-status" id="ae-status">Loading…</span>
+                            <button type="button" class="tt-admin-btn-secondary" id="ae-reset" title="Put this section back to the original website text">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset section
+                            </button>
+                            <button type="button" class="tt-admin-btn-secondary" id="ae-discard" disabled>Discard changes</button>
+                            <button type="button" class="tt-admin-btn-primary" id="ae-save" disabled>
+                                <i data-lucide="save" class="w-4 h-4"></i> Save changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <datalist id="ae-icons"></datalist>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

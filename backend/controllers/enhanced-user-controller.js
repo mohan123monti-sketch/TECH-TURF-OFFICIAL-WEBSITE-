@@ -1,3 +1,7 @@
+import { checkUserChange, checkNewUserRole } from '../config/roles.js';
+
+// Never send password hashes, 2-step backup codes or sign-in ids to the browser.
+const withoutSecrets = ({ password, backup_codes, google_id, ...user }) => user;
 // Enhanced User Management Controller
 export const getAllUsers = async (req, res) => {
     try {
@@ -41,7 +45,7 @@ export const getAllUsers = async (req, res) => {
         const users = await req.db.all(query, params);
         
         const enhancedUsers = users.map(user => ({
-            ...user,
+            ...withoutSecrets(user),
             groups: user.groups ? user.groups.split(',') : [],
             lastLoginFormatted: user.last_login ? new Date(user.last_login).toLocaleString() : null
         }));
@@ -56,6 +60,12 @@ export const createEnhancedUser = async (req, res) => {
     const { name, email, password, role, department, position, account_status, phone, bio, groups } = req.body;
     const db = req.db;
     
+    const deniedRole = checkNewUserRole(req.user, role);
+    if (deniedRole) return res.status(403).json({ message: deniedRole });
+    if (!email || !password || String(password).length < 8) {
+        return res.status(400).json({ message: 'Email and a password of at least 8 characters are required' });
+    }
+
     try {
         // Check if user exists
         const userExists = await db.get('SELECT * FROM users WHERE email = ?', [email]);
@@ -94,12 +104,17 @@ export const updateEnhancedUser = async (req, res) => {
     const userId = req.params.id;
     
     try {
+        const target = await req.db.get('SELECT id, role, account_status FROM users WHERE id = ?', [userId]);
+        if (!target) return res.status(404).json({ message: 'User not found' });
+        const denied = await checkUserChange(req.db, req.user, target, { role, status: account_status });
+        if (denied) return res.status(403).json({ message: denied });
+
         await req.db.run(`
             UPDATE users SET 
                 name=?, email=?, role=?, department=?, position=?, account_status=?, phone=?, bio=?,
                 updated_at=CURRENT_TIMESTAMP
             WHERE id=?
-        `, [name, email, role, department, position, account_status, phone, bio, userId]);
+        `, [name, email, role ?? target.role, department, position, account_status ?? target.account_status, phone, bio, userId]);
         
         // Update group memberships
         if (groups !== undefined) {
@@ -127,7 +142,7 @@ export const updateEnhancedUser = async (req, res) => {
         `, [userId]);
         
         res.json({
-            ...updatedUser,
+            ...withoutSecrets(updatedUser),
             groups: updatedUser.groups ? updatedUser.groups.split(',') : []
         });
     } catch (error) {
@@ -140,6 +155,12 @@ export const updateUserRole = async (req, res) => {
     const userId = req.params.id;
     
     try {
+        if (!role) return res.status(400).json({ message: 'A role is required' });
+        const target = await req.db.get('SELECT id, role, account_status FROM users WHERE id = ?', [userId]);
+        if (!target) return res.status(404).json({ message: 'User not found' });
+        const denied = await checkUserChange(req.db, req.user, target, { role });
+        if (denied) return res.status(403).json({ message: denied });
+
         await req.db.run('UPDATE users SET role=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', [role, userId]);
         
         // Log access
@@ -158,6 +179,12 @@ export const updateUserStatus = async (req, res) => {
     const userId = req.params.id;
     
     try {
+        if (!account_status) return res.status(400).json({ message: 'An account status is required' });
+        const target = await req.db.get('SELECT id, role, account_status FROM users WHERE id = ?', [userId]);
+        if (!target) return res.status(404).json({ message: 'User not found' });
+        const denied = await checkUserChange(req.db, req.user, target, { status: account_status });
+        if (denied) return res.status(403).json({ message: denied });
+
         await req.db.run('UPDATE users SET account_status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', [account_status, userId]);
         
         // Log access
@@ -243,6 +270,13 @@ export const bulkUpdateUsers = async (req, res) => {
             if (!allowedFields.includes(field)) {
                 results.push({ id, success: false, error: 'Invalid field' });
                 continue;
+            }
+            if (field === 'role' || field === 'account_status') {
+                const target = await req.db.get('SELECT id, role, account_status FROM users WHERE id = ?', [id]);
+                if (!target) { results.push({ id, success: false, error: 'User not found' }); continue; }
+                const denied = await checkUserChange(req.db, req.user, target,
+                    field === 'role' ? { role: value } : { status: value });
+                if (denied) { results.push({ id, success: false, error: denied }); continue; }
             }
             
             await req.db.run(`UPDATE users SET ${field}=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`, [value, id]);

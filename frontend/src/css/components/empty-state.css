@@ -1,0 +1,130 @@
+/*
+ * "No products found" block for the Products and Shop pages.
+ *
+ *   <div class="tt-empty" role="status">
+ *     <div class="tt-empty-icon"><i data-lucide="package-open"></i></div>
+ *     <span class="tt-chip">Catalogue</span>
+ *     <h3 class="tt-empty-title">No products found</h3>
+ *     <p class="tt-empty-text">...</p>
+ *     <div class="tt-empty-actions">
+ *       <a class="tt-empty-btn tt-empty-btn-primary" href="...">...</a>
+ *       <a class="tt-empty-btn" href="...">...</a>
+ *     </div>
+ *   </div>
+ */
+.tt-empty {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: 46rem;
+    margin: 1rem auto;
+    padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem);
+    border-radius: 2.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+    grid-column: 1 / -1; /* full width when placed inside a product grid */
+}
+
+/* Soft brand glow behind the icon. */
+.tt-empty::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -7rem;
+    left: 50%;
+    width: 26rem;
+    height: 16rem;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(242, 101, 34, 0.28), rgba(11, 95, 217, 0.12) 60%, transparent);
+    pointer-events: none;
+}
+
+.tt-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    margin-bottom: 0.5rem;
+    border-radius: 1.5rem;
+    color: #F26522;
+    background: rgba(242, 101, 34, 0.1);
+    border: 1px solid rgba(242, 101, 34, 0.3);
+    box-shadow: 0 0 0 8px rgba(242, 101, 34, 0.05), 0 12px 40px -8px rgba(242, 101, 34, 0.45);
+    animation: tt-empty-float 4s ease-in-out infinite;
+}
+.tt-empty-icon svg,
+.tt-empty-icon i { width: 2.25rem; height: 2.25rem; }
+
+.tt-empty-title {
+    margin: 0.25rem 0 0;
+    color: #fff;
+    font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+}
+
+.tt-empty-text {
+    max-width: 32rem;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.tt-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.tt-empty-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.95rem 1.6rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.tt-empty-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+.tt-empty-btn:focus-visible { outline: 2px solid #F26522; outline-offset: 3px; }
+.tt-empty-btn svg, .tt-empty-btn i { width: 1rem; height: 1rem; }
+
+.tt-empty-btn-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, #F26522, #e04e0b);
+    box-shadow: 0 10px 30px -10px rgba(242, 101, 34, 0.8);
+}
+.tt-empty-btn-primary:hover { background: linear-gradient(135deg, #ff7433, #F26522); border-color: transparent; }
+
+@keyframes tt-empty-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tt-empty-icon { animation: none; }
+}
+
+/* When the whole catalogue is empty the page hides its search and sort bar. */
+.tt-catalogue-empty .tt-hide-when-empty { display: none !important; }

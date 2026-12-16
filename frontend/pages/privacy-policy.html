@@ -1,177 +1,180 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Privacy Policy</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Privacy Policy | Tech Turf</title>
+    <meta name="description" content="How Tech Turf collects, uses, stores and protects your personal data, and the rights you have over it under Indian law.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Privacy Policy | Tech Turf">
+    <meta property="og:description" content="How Tech Turf collects, uses, stores and protects your personal data, and the rights you have over it under Indian law.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Privacy Policy | Tech Turf">
+    <meta name="twitter:description" content="How Tech Turf collects, uses, stores and protects your personal data, and the rights you have over it under Indian law.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
-    <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Our New Centralized Files -->
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/src/css/pages/legal.css">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
 </head>
-<!-- 
-  data-page="Privacy" is a custom name. It won't highlight in the nav,
-  but it is linked in the footer.
-  data-3d-enabled="true" tells layout.js to load the 3D background.
--->
 
-<body data-page="Privacy" data-3d-enabled="true">
-
-    <!-- This div is the target for the Three.js canvas -->
+<body data-page="Legal" data-3d-enabled="true">
     <div id="three-container"></div>
-
-    <!-- This div will be filled by layout.js -->
     <div id="header-container"></div>
 
-    <!-- Main Page Content -->
-    <main class="relative z-10 py-32 px-4 min-h-screen">
-        <div class="max-w-4xl mx-auto reveal-hidden">
+    <main class="tt-legal relative z-10 px-4">
+        <header class="tt-legal-hero">
+            <span class="tt-chip">Legal</span>
+            <h1>Privacy Policy</h1>
+            <p class="tt-legal-updated">Last updated: <span data-tt-legal="lastUpdated">9 December 2026</span></p>
+        </header>
 
-            <div class="iphone-glass p-12 md:p-32 rounded-[4rem] border border-white/5 shadow-3xl">
-                <div
-                    class="inline-flex items-center gap-3 px-6 py-3 rounded-full border border-white/10 iphone-glass text-white/50 text-[10px] font-black tracking-[0.4em] mb-16 animate-float">
-                    LEGAL DOCUMENTATION
-                </div>
+        <nav class="tt-legal-nav" aria-label="Legal documents">
+            <a href="/pages/privacy-policy.html" aria-current="page">Privacy Policy</a>
+            <a href="/pages/terms-of-service.html">Terms &amp; Conditions</a>
+            <a href="/pages/cookie-policy.html">Cookie Policy</a>
+            <a href="/pages/disclaimer.html">Disclaimer</a>
+            <a href="/pages/refund-cancellation-policy.html">Refund &amp; Cancellation Policy</a>
+        </nav>
 
-                <h1 class="text-6xl md:text-8xl font-black text-white mb-20 tracking-tighter uppercase leading-[0.85]">
-                    Privacy<br><span class="text-white/30">Protocol</span>
-                </h1>
-
-                <!-- Re-usable text-styling class for the legal content -->
-                <style>
-                    .legal-text h2 {
-                        font-size: 0.75rem;
-                        font-weight: 900;
-                        color: white;
-                        margin-top: 4rem;
-                        margin-bottom: 1.5rem;
-                        letter-spacing: 0.2em;
-                        text-transform: uppercase;
-                        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                        padding-bottom: 1rem;
-                    }
-
-                    .legal-text p {
-                        font-size: 1rem;
-                        color: rgba(255, 255, 255, 0.5);
-                        line-height: 1.8;
-                        margin-bottom: 2rem;
-                        font-weight: 500;
-                    }
-
-                    .legal-text ul {
-                        list-style-type: none;
-                        color: rgba(255, 255, 255, 0.5);
-                        margin-bottom: 2rem;
-                        padding-left: 0;
-                    }
-
-                    .legal-text li {
-                        margin-bottom: 1rem;
-                        padding-left: 1.5rem;
-                        position: relative;
-                        font-weight: 500;
-                    }
-
-                    .legal-text li::before {
-                        content: '';
-                        position: absolute;
-                        left: 0;
-                        top: 0.6em;
-                        width: 4px;
-                        height: 4px;
-                        background: white;
-                        border-radius: 50%;
-                        opacity: 0.3;
-                    }
-
-                    .legal-text a {
-                        color: white;
-                        text-decoration: none;
-                        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-                        transition: all 0.3s ease;
-                    }
-
-                    .legal-text a:hover {
-                        border-bottom-color: white;
-                        opacity: 1;
-                    }
-
-                    .legal-text strong {
-                        color: white;
-                        font-weight: 900;
-                        text-transform: uppercase;
-                        font-size: 0.8rem;
-                        letter-spacing: 0.1em;
-                    }
-                </style>
-
-                <div class="legal-text">
-                    <p><strong>Last Updated:</strong> 2026.02.05</p>
-                    <p>
-                        Tech Turf ("we," "us," or "our") is committed to protecting your privacy. This Privacy Policy
-                        explains how we collect, use, disclose, and safeguard your information when you visit our
-                        website, use our services, or interact with our AI Nexus (collectively, the "Services").
-                    </p>
-
-                    <h2>1. Information We Collect</h2>
-                    <p>We may collect personal information that you voluntarily provide to us when you:</p>
-                    <ul>
-                        <li>Register for an account (Authentication System).</li>
-                        <li>Use our AI Nexus chat protocols.</li>
-                        <li>Submit a form (Contact / Estimator).</li>
-                        <li>Make a purchase (Shopping / Checkout).</li>
-                    </ul>
-                    <p>This information may include your name, email address, password (hashed), and any data you enter
-                        into our systems.</p>
-
-                    <h2>2. How We Use Your Information</h2>
-                    <p>We use the information we collect to:</p>
-                    <ul>
-                        <li>Provide, operate, and maintain our Services.</li>
-                        <li>Process your transactions and manage your orders.</li>
-                        <li>Communicate with you, including responding to your contact submissions.</li>
-                        <li>Improve, personalize, and expand our Services.</li>
-                        <li>Monitor and analyze usage and trends to improve your experience.</li>
-                        <li>Save and retrieve your chat history in the AI Nexus.</li>
-                    </ul>
-
-                    <h2>3. Disclosure of Your Information</h2>
-                    <p>We do not sell, trade, or otherwise transfer your personally identifiable information to outside
-                        parties. This does not include trusted third parties who assist us in operating our website,
-                        conducting our business, or servicing you (like our payment processors or cloud providers), so
-                        long as those parties agree to keep this information confidential.</p>
-
-                    <h2>4. Data Security</h2>
-                    <p>We implement a variety of security measures to maintain the safety of your personal information.
-                        Your data is stored in a secure database and all traffic is encrypted. Sensitive
-                        information (like passwords) is one-way hashed using `bcryptjs` before being stored.</p>
-
-                    <h2>5. Your Data Rights</h2>
-                    <p>You have the right to access, update, or delete the information we have on you. You can manage
-                        your profile information directly from your account page.
-                    </p>
-
-                    <h2>6. Contact Us</h2>
-                    <p>If you have any questions about this Privacy Policy, please contact us at: <a
-                            href="mailto:contact@techturf.dev">contact@techturf.dev</a>.</p>
-                </div>
+        <article class="tt-legal-doc">
+            <p class="tt-legal-lead">This Privacy Policy explains how <span data-tt-legal="legalName">Tech Turf</span> ("Tech Turf", "we", "us") collects, uses, shares and protects your personal data when you use our website, online store, forms and services (together, the "Services"). We follow the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 and its rules.</p>
+            
+            <div class="tt-legal-summary">
+                <p><strong>In short:</strong></p>
+                <ul>
+                    <li>We collect what you give us (account, order, form and chat details) and basic technical data.</li>
+                    <li>We use it to run your account, deliver orders, answer you and keep the site safe.</li>
+                    <li>We never sell your data. We share it only with the partners who help us run the Services.</li>
+                    <li>Analytics run only if you accept them. You can ask us to see, correct or delete your data at any time.</li>
+                </ul>
             </div>
-
-        </div>
+            
+            <section id="who-we-are">
+                <h2>1. Who we are</h2>
+                <p>The Services are run by <span data-tt-legal="legalName">Tech Turf</span>, <span data-tt-legal="address">Coimbatore, Tamil Nadu, India</span>. We decide how and why your personal data is processed (we are the "Data Fiduciary" under Indian law). You can reach us at <a data-tt-legal="email" href="mailto:techturfofficial12helpout123@gmail.com">techturfofficial12helpout123@gmail.com</a> or <a data-tt-legal="phone" href="tel:+919790683764">+91 97906 83764</a>.</p>
+            </section>
+            
+            <section id="what-we-collect">
+                <h2>2. What we collect</h2>
+                <h3>Information you give us</h3>
+                <ul>
+                    <li><strong>Account:</strong> your name, email address and password. We store your password only in a scrambled (hashed) form that we cannot read.</li>
+                    <li><strong>Orders and delivery:</strong> your name, phone number, delivery address, city, state and PIN code, what you ordered, and any order notes or gift message.</li>
+                    <li><strong>Payments:</strong> orders are currently paid by cash on delivery, so we do not collect card or bank details at checkout. If you are owed a refund, we ask for a UPI ID or bank account to pay it into.</li>
+                    <li><strong>Forms:</strong> what you send through our contact, services, custom website builder, careers, internship, support ticket, return request and newsletter forms, such as your name, email, phone, message, CV or portfolio links and order ID.</li>
+                </ul>
+                <h3>Information collected automatically</h3>
+                <ul>
+                    <li><strong>Technical data:</strong> your IP address, browser and device type, and the pages you request, recorded in our server logs to run and secure the site.</li>
+                    <li><strong>Browser storage:</strong> small items saved in your browser to keep you signed in and remember your cart, wishlist and language. See our <a href="/pages/cookie-policy.html">Cookie Policy</a>.</li>
+                    <li><strong>Analytics (only with your consent):</strong> how visitors use the site, through Google Analytics.</li>
+                </ul>
+            </section>
+            
+            <section id="how-we-use">
+                <h2>3. How we use your information</h2>
+                <ul>
+                    <li>To create and manage your account and sign you in.</li>
+                    <li>To process, deliver, cancel, return and refund your orders, and keep you updated about them.</li>
+                    <li>To answer your enquiries and support tickets, and to prepare quotes for projects and services.</li>
+                    <li>To review job and internship applications.</li>
+                    <li>To send our newsletter, only if you subscribe. Every email has a way to unsubscribe.</li>
+                    <li>To understand and improve the site, only where you have accepted analytics.</li>
+                    <li>To keep the Services secure, prevent fraud and misuse, and meet our legal obligations.</li>
+                </ul>
+                <p>We process your data because you have given consent (for example, by submitting a form or accepting analytics), or for legitimate uses allowed by law, such as completing an order you asked for or meeting a legal requirement. You can withdraw consent at any time; this does not affect what we did before you withdrew it.</p>
+            </section>
+            
+            <section id="sharing">
+                <h2>4. Who we share it with</h2>
+                <p>We do not sell, rent or trade your personal data. We share it only as needed with:</p>
+                <ul>
+                    <li><strong>Delivery partners:</strong> your name, phone number and address, to deliver your order.</li>
+                    <li><strong>Service providers:</strong> companies that host our website and database, send emails, and provide Google Analytics (only with your consent). They may use your data only to provide their service to us.</li>
+                    <li><strong>Authorities:</strong> when the law requires it, or to protect the rights, safety and property of our customers, our team or the public.</li>
+                    <li><strong>A new owner:</strong> if our business is merged or sold, your data would move to the new owner under this policy.</li>
+                </ul>
+            </section>
+            
+            <section id="transfers">
+                <h2>5. Data stored outside India</h2>
+                <p>Some of our service providers, such as our hosting providers, may store or process data on servers outside India. When this happens we rely on providers with strong security practices, and only transfer data as Indian law allows.</p>
+            </section>
+            
+            <section id="retention">
+                <h2>6. How long we keep it</h2>
+                <ul>
+                    <li><strong>Account details:</strong> until you delete your account or ask us to delete them.</li>
+                    <li><strong>Orders and invoices:</strong> for as long as tax and accounting laws require (generally up to 8 years).</li>
+                    <li><strong>Enquiries and support tickets:</strong> up to 2 years after they are resolved.</li>
+                    <li><strong>Job and internship applications:</strong> up to 1 year, unless you join us.</li>
+                    <li><strong>Server logs:</strong> up to 90 days, unless needed to investigate a security problem.</li>
+                </ul>
+                <p>After that we delete the data or make it anonymous.</p>
+            </section>
+            
+            <section id="security">
+                <h2>7. How we protect it</h2>
+                <p>We use encrypted connections (HTTPS), hashed passwords, access controls that limit staff access, and regular updates to protect your data. No system is completely secure, so please use a strong password and keep it private. If a breach affects your data, we will inform you and the authorities as the law requires.</p>
+            </section>
+            
+            <section id="your-rights">
+                <h2>8. Your rights</h2>
+                <p>Under the Digital Personal Data Protection Act, 2023 you can:</p>
+                <ul>
+                    <li>ask for a summary of the personal data we hold about you and how we use it;</li>
+                    <li>ask us to correct, complete or update it;</li>
+                    <li>ask us to delete it, unless we must keep it by law (for example, order records);</li>
+                    <li>withdraw consent you have given, such as for the newsletter or analytics;</li>
+                    <li>nominate someone to use these rights for you if you die or become unable to;</li>
+                    <li>complain to our Grievance Officer (below), and then to the Data Protection Board of India if you are not satisfied.</li>
+                </ul>
+                <p>To use any of these rights, email us from the address on your account. We may ask you to confirm your identity before acting.</p>
+            </section>
+            
+            <section id="children">
+                <h2>9. Children</h2>
+                <p>The Services are meant for adults. If you are under 18, please use them only with the consent and supervision of a parent or guardian. We do not knowingly collect data from children without that consent; if you believe we have, contact us and we will delete it.</p>
+            </section>
+            
+            <section id="changes">
+                <h2>10. Changes to this policy</h2>
+                <p>We may update this policy when our Services or the law change. We will change the "Last updated" date above and, for important changes, let you know on the site or by email.</p>
+            </section>
+            
+            <section id="grievance">
+                <h2>11. Grievance Officer and contact</h2>
+                <p>For questions, requests or complaints about your personal data, contact:</p>
+                <div class="tt-legal-contact">
+                    <p><strong><span data-tt-legal="grievanceOfficer">Grievance Officer, Tech Turf</span></strong></p>
+                    <p><span data-tt-legal="legalName">Tech Turf</span>, <span data-tt-legal="address">Coimbatore, Tamil Nadu, India</span></p>
+                    <p>Email: <a data-tt-legal="email" href="mailto:techturfofficial12helpout123@gmail.com">techturfofficial12helpout123@gmail.com</a></p>
+                    <p>Phone: <a data-tt-legal="phone" href="tel:+919790683764">+91 97906 83764</a></p>
+                </div>
+                <p>We acknowledge complaints within 48 hours and aim to resolve them within one month.</p>
+            </section>
+        </article>
     </main>
 
-    <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
-
-    <!-- All old <style> and <script> content is gone. -->
-
 </body>
 
 </html>

@@ -228,10 +228,10 @@ function renderRecentOrders(orders) {
                 <td class="p-4">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-lg bg-gray-700 overflow-hidden">
-                            <img src="/public/images/space-bg.png" class="w-full h-full object-cover">
+                            <img src="/public/images/space-bg.webp" class="w-full h-full object-cover">
                         </div>
                         <div>
-                            <p class="font-medium text-white">#${String(order.id).padStart(6, '0')}</p>
+                            <p class="font-medium text-white">${order.orderCode || '#' + String(order.id).padStart(6, '0')}</p>
                             <p class="text-xs text-gray-400">${new Date(order.created_at).toLocaleDateString()}</p>
                         </div>
                     </div>

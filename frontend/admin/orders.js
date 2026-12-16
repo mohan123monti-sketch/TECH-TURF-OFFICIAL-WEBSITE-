@@ -4,6 +4,7 @@
 let orders = [];
 let ordersReadOnlyMode = false;
 const apiBase = window.API_BASE_URL || window.__TECHTURF_API_BASE__ || 'http://localhost:5001/api';
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function loadOrders() {
     const token = localStorage.getItem('tt_token');
@@ -79,10 +80,10 @@ function renderOrders() {
             : '<button onclick="viewOrder(\'' + order.id + '\')" class="text-blue-400 hover:text-blue-300 text-sm font-medium">View Details</button>';
         return `
             <tr class="hover:bg-gray-700/30 transition-colors">
-                <td class="p-4 font-mono text-gray-400">#${String(order.id).padStart(6, '0')}</td>
+                <td class="p-4 font-mono text-gray-300 whitespace-nowrap">${escHtml(order.orderCode || '#' + String(order.id).padStart(6, '0'))}</td>
                 <td class="p-4">
-                    <div class="font-medium">${customerName}</div>
-                    <div class="text-xs text-gray-500">${customerEmail}</div>
+                    <div class="font-medium">${escHtml(customerName)}</div>
+                    <div class="text-xs text-gray-500">${escHtml(customerEmail)}</div>
                 </td>
                 <td class="p-4 text-gray-400">${new Date(order.created_at).toLocaleDateString()}</td>
                 <td class="p-4 font-bold">₹${totalPrice.toFixed(2)}</td>
@@ -140,7 +141,7 @@ function exportOrders() {
     const rows = [
         ['Order ID', 'Customer', 'Email', 'Date', 'Total', 'Status', 'Payment Method'],
         ...orders.map(order => [
-            String(order.id || ''),
+            String(order.orderCode || order.id || ''),
             String(order.userName || 'Guest'),
             String(order.userEmail || 'N/A'),
             String(order.created_at || ''),
@@ -170,13 +171,14 @@ function viewOrder(orderId) {
     currentViewingOrderId = orderId;
 
     // Set Basic Info
-    document.getElementById('modal-order-id').textContent = `Order #${String(order.id).padStart(6, '0')}`;
+    document.getElementById('modal-order-id').textContent = `Order ${order.orderCode || '#' + String(order.id).padStart(6, '0')}`;
     document.getElementById('modal-order-date').textContent = new Date(order.created_at).toLocaleString();
     document.getElementById('modal-customer-name').textContent = order.userName || 'Guest';
     document.getElementById('modal-customer-email').textContent = order.userEmail || 'N/A';
     const displayStatus = order.status || (order.isDelivered ? 'Delivered' : 'Pending');
     document.getElementById('modal-total-price').textContent = `₹${Number(order.totalPrice || 0).toFixed(2)}`;
     document.getElementById('modal-status-select').value = displayStatus;
+    renderCancelState(order);
 
     // Render Items
     const itemsContainer = document.getElementById('modal-order-items');
@@ -185,10 +187,10 @@ function viewOrder(orderId) {
             <div class="flex items-center justify-between p-3 bg-gray-700/20 rounded-xl border border-white/5">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-lg bg-gray-800 overflow-hidden">
-                        <img src="${item.image || item.imageUrl || '/public/images/space-bg.png'}" class="w-full h-full object-cover">
+                        <img src="${escHtml(item.image || item.imageUrl || '/public/images/space-bg.webp')}" class="w-full h-full object-cover">
                     </div>
                     <div>
-                        <p class="font-bold text-white">${item.name}</p>
+                        <p class="font-bold text-white">${escHtml(item.name)}</p>
                         <p class="text-xs text-gray-400">Qty: ${item.qty || item.quantity || 1}</p>
                     </div>
                 </div>
@@ -214,6 +216,79 @@ function closeOrderModal() {
 function handleStatusChange(event) {
     if (currentViewingOrderId) {
         updateOrderStatus(currentViewingOrderId, event.target.value);
+    }
+}
+
+// ---------- Cancel order ----------
+function renderCancelState(order) {
+    const status = order.status || (order.isDelivered ? 'Delivered' : 'Pending');
+    const cancelled = status === 'Cancelled';
+    const delivered = status === 'Delivered' || Number(order.isDelivered) === 1;
+
+    document.getElementById('modal-status-select').disabled = cancelled;
+    document.getElementById('modal-cancelled-info').classList.toggle('hidden', !cancelled);
+    document.getElementById('modal-cancel-actions').classList.toggle('hidden', cancelled);
+    document.getElementById('modal-cancel-btn').classList.remove('hidden');
+    document.getElementById('modal-cancel-btn').disabled = delivered;
+    document.getElementById('modal-cancel-btn').classList.toggle('opacity-40', delivered);
+    document.getElementById('modal-cancel-btn').classList.toggle('cursor-not-allowed', delivered);
+    document.getElementById('modal-cancel-blocked').classList.toggle('hidden', !delivered);
+    document.getElementById('modal-cancel-confirm').classList.add('hidden');
+    document.getElementById('modal-cancel-reason-input').value = '';
+
+    if (cancelled) {
+        document.getElementById('modal-cancelled-at').textContent = order.cancelledAt
+            ? new Date(String(order.cancelledAt).replace(' ', 'T') + 'Z').toLocaleString() : '';
+        document.getElementById('modal-cancel-reason').textContent = order.cancelReason
+            ? `Reason: ${order.cancelReason}` : 'No reason given.';
+    }
+}
+
+function openCancelConfirm() {
+    document.getElementById('modal-cancel-btn').classList.add('hidden');
+    document.getElementById('modal-cancel-confirm').classList.remove('hidden');
+    document.getElementById('modal-cancel-reason-input').focus();
+}
+
+function closeCancelConfirm() {
+    document.getElementById('modal-cancel-confirm').classList.add('hidden');
+    document.getElementById('modal-cancel-btn').classList.remove('hidden');
+}
+
+async function confirmCancelOrder() {
+    if (!currentViewingOrderId) return;
+    const submit = document.getElementById('modal-cancel-submit');
+    const reason = document.getElementById('modal-cancel-reason-input').value.trim();
+    submit.disabled = true;
+    submit.textContent = 'Cancelling...';
+    try {
+        const response = await fetch(`${apiBase}/orders/${currentViewingOrderId}/cancel`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('tt_token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ reason })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            window.showToast(data.message || 'Could not cancel the order', 'error');
+            return;
+        }
+        // Update the open popup and the list in place.
+        const i = orders.findIndex(o => String(o.id) === String(currentViewingOrderId));
+        if (i !== -1) orders[i] = { ...orders[i], ...data };
+        document.getElementById('modal-status-select').value = 'Cancelled';
+        renderCancelState(orders[i] || data);
+        renderOrders();
+        if (window.lucide) lucide.createIcons();
+        window.showToast('Order cancelled', 'success');
+    } catch (error) {
+        console.error('Network error cancelling order:', error);
+        window.showToast('Network error cancelling order', 'error');
+    } finally {
+        submit.disabled = false;
+        submit.textContent = 'Yes, cancel order';
     }
 }
 

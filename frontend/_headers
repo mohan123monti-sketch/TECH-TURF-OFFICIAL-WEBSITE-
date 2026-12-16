@@ -4,3 +4,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-XSS-Protection: 1; mode=block
+
+# Images change rarely: cache for a day, then refresh in the background.
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/public/images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Third-party libraries served from this site; the ?v= in their URLs changes with each version.
+/src/js/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

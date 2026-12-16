@@ -1,141 +1,180 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Terms of Service</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Terms &amp; Conditions | Tech Turf</title>
+    <meta name="description" content="The terms for using the Tech Turf website, accounts, store and services.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Terms &amp; Conditions | Tech Turf">
+    <meta property="og:description" content="The terms for using the Tech Turf website, accounts, store and services.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Terms &amp; Conditions | Tech Turf">
+    <meta name="twitter:description" content="The terms for using the Tech Turf website, accounts, store and services.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
-    <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Our New Centralized Files -->
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/src/css/pages/legal.css">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
 </head>
-<!-- 
-  data-page="TOS" is a custom name. It won't highlight in the nav,
-  but it is linked in the footer.
-  data-3d-enabled="true" tells layout.js to load the 3D background.
--->
 
-<body data-page="TOS" data-3d-enabled="true">
-
-    <!-- This div is the target for the Three.js canvas -->
+<body data-page="Legal" data-3d-enabled="true">
     <div id="three-container"></div>
-
-    <!-- This div will be filled by layout.js -->
     <div id="header-container"></div>
 
-    <!-- Main Page Content -->
-    <main class="relative z-10 py-32 px-4">
-        <div class="max-w-5xl mx-auto">
+    <main class="tt-legal relative z-10 px-4">
+        <header class="tt-legal-hero">
+            <span class="tt-chip">Legal</span>
+            <h1>Terms &amp; Conditions</h1>
+            <p class="tt-legal-updated">Last updated: <span data-tt-legal="lastUpdated">9 December 2026</span></p>
+        </header>
 
-            <div class="iphone-glass p-12 md:p-20 reveal-hidden rounded-[3.5rem] border border-white/5 shadow-3xl">
-                <header class="text-center mb-20">
-                    <div
-                        class="inline-flex items-center gap-3 px-5 py-2.5 rounded-full border border-white/10 iphone-glass text-white/50 text-[9px] font-black tracking-[0.3em] mb-10 animate-float uppercase">
-                        Legal Documentation
-                    </div>
-                    <h1 class="text-6xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none mb-6">
-                        Service<br><span class="text-white/20">Protocol</span>
-                    </h1>
-                    <p class="text-[10px] font-black tracking-[0.4em] uppercase text-white/40 mt-6">Binding Operational
-                        Agreement</p>
-                </header>
+        <nav class="tt-legal-nav" aria-label="Legal documents">
+            <a href="/pages/privacy-policy.html">Privacy Policy</a>
+            <a href="/pages/terms-of-service.html" aria-current="page">Terms &amp; Conditions</a>
+            <a href="/pages/cookie-policy.html">Cookie Policy</a>
+            <a href="/pages/disclaimer.html">Disclaimer</a>
+            <a href="/pages/refund-cancellation-policy.html">Refund &amp; Cancellation Policy</a>
+        </nav>
 
-                <div class="legal-text">
-                    <p
-                        class="mb-12 pb-12 border-b border-white/5 text-[10px] uppercase font-black tracking-widest text-white/30">
-                        Protocol Initialization: <span class="text-white/60">[Current Date]</span></p>
-
-                    <p class="text-lg leading-relaxed text-white/50 font-medium">
-                        Please review the mandatory Service Protocol ("Terms") prior to engaging with the Tech Turf
-                        ecosystem and its associated logic streams ("Services").
-                    </p>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        01. Acceptance node</h2>
-                    <p class="text-white/40 leading-relaxed">
-                        Interaction with our Services constitutes an immutable agreement to these Terms. If you do not
-                        align with any protocol defined herein, access to the Tech Turf ecosystem is electronically
-                        restricted.
-                    </p>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        02. Identity instances</h2>
-                    <p class="text-white/40 leading-relaxed mb-6">
-                        Upon identity initiation, you are required to provide data entries that are verified, encrypted,
-                        and current. Deviation from this requirement constitutes a protocol breach, which may trigger
-                        immediate instance termination.
-                    </p>
-                    <p class="text-white/40 leading-relaxed">
-                        Security of access keys and identity tokens is the sole responsibility of the initiating entity.
-                        Unauthorized access must be reported to technical nodes immediately.
-                    </p>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        03. AI Nexus parameters</h2>
-                    <p class="text-white/40 leading-relaxed mb-10">
-                        The AI Nexus interface is an assistance and information relay. Operators are strictly prohibited
-                        from:
-                    </p>
-                    <ul class="space-y-4 text-white/50 font-medium list-none">
-                        <li class="flex items-start gap-4">
-                            <span class="w-1.5 h-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0"></span>
-                            Generating harmful, polarized, or restricted data payloads.
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <span class="w-1.5 h-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0"></span>
-                            Attempting to decompile, bypass, or override security kernels.
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <span class="w-1.5 h-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0"></span>
-                            Impersonating secondary entities or system nodes.
-                        </li>
-                    </ul>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        04. Proprietary layers</h2>
-                    <p class="text-white/40 leading-relaxed">
-                        The Service and its core architecture, aesthetic signatures, and functionality are the exclusive
-                        intellectual property of Tech Turf. Unauthorized replication or reverse engineering is a
-                        violation of international data laws.
-                    </p>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        05. Liability limitation</h2>
-                    <p class="text-white/40 leading-relaxed">
-                        In no scenario shall Tech Turf or its associated development nodes be liable for indirect,
-                        incidental, or speculative damages resulting from protocol interaction. Operators utilize the
-                        ecosystem at their own security risk.
-                    </p>
-
-                    <h2
-                        class="text-3xl font-black text-white uppercase tracking-tighter mt-20 mb-8 pb-4 border-b border-white/5">
-                        06. Protocol Revision</h2>
-                    <p class="text-white/40 leading-relaxed">
-                        We reserve the right to refactor these Terms. Notice of protocol updates will be transmitted 30
-                        days prior to implementation.
-                    </p>
+        <article class="tt-legal-doc">
+            <p class="tt-legal-lead">These Terms &amp; Conditions ("Terms") are an agreement between you and <span data-tt-legal="legalName">Tech Turf</span> ("Tech Turf", "we", "us") for using our website, accounts, online store and services (together, the "Services"). By using the Services you agree to these Terms. If you do not agree, please do not use them.</p>
+            
+            <section id="about">
+                <h2>1. About us</h2>
+                <p>The Services are run by <span data-tt-legal="legalName">Tech Turf</span>, <span data-tt-legal="address">Coimbatore, Tamil Nadu, India</span>. Contact us at <a data-tt-legal="email" href="mailto:techturfofficial12helpout123@gmail.com">techturfofficial12helpout123@gmail.com</a> or <a data-tt-legal="phone" href="tel:+919790683764">+91 97906 83764</a>.</p>
+            </section>
+            
+            <section id="eligibility">
+                <h2>2. Who can use the Services</h2>
+                <p>You must be at least 18 and able to enter a binding contract under Indian law to create an account or place an order. If you are under 18, you may use the Services only with the involvement of a parent or guardian, who accepts these Terms for you.</p>
+            </section>
+            
+            <section id="accounts">
+                <h2>3. Your account</h2>
+                <ul>
+                    <li>Give accurate, current information and keep it up to date.</li>
+                    <li>Keep your password private. You are responsible for everything done through your account.</li>
+                    <li>Tell us straight away if you think someone else has used your account.</li>
+                    <li>We may suspend or close accounts that break these Terms or are used for fraud or misuse.</li>
+                </ul>
+            </section>
+            
+            <section id="orders">
+                <h2>4. Products, prices and orders</h2>
+                <ul>
+                    <li>We describe and photograph products as accurately as we can, but images are for illustration and colours or packaging may differ slightly.</li>
+                    <li>Prices are in Indian Rupees (₹) and include applicable taxes unless shown otherwise. Delivery charges, if any, are shown before you place the order.</li>
+                    <li>Placing an order is an offer to buy. A contract is formed when we confirm your order.</li>
+                    <li>We may refuse or cancel an order if a product is out of stock, a price or description was wrong, we cannot deliver to your address, or we suspect fraud. If this happens we will tell you and refund anything you paid.</li>
+                    <li>We may limit the quantity of a product per order or per customer.</li>
+                </ul>
+            </section>
+            
+            <section id="payment">
+                <h2>5. Payment</h2>
+                <p>Orders are currently paid by <strong>cash on delivery</strong>: you pay the delivery agent the order total when your order arrives. Please have the exact amount ready if you can. If cash-on-delivery orders are refused at the door repeatedly, we may stop offering cash on delivery on your account. If we add other payment methods, the terms shown at checkout will also apply.</p>
+            </section>
+            
+            <section id="delivery">
+                <h2>6. Delivery</h2>
+                <p>Delivery dates shown are estimates, not guarantees. Please check your package when it arrives and report any damage or missing items as described in our <a href="/pages/refund-cancellation-policy.html">Refund &amp; Cancellation Policy</a>. Responsibility for the product passes to you once it is delivered.</p>
+            </section>
+            
+            <section id="cancellations">
+                <h2>7. Cancellations, returns and refunds</h2>
+                <p>Cancelling orders, returning items and refunds are covered by our <a href="/pages/refund-cancellation-policy.html">Refund &amp; Cancellation Policy</a>, which forms part of these Terms. Nothing in these Terms reduces your rights under the Consumer Protection Act, 2019.</p>
+            </section>
+            
+            <section id="services">
+                <h2>8. Services and custom projects</h2>
+                <p>Our web, software, AI, hardware, marketing and design services, including projects planned with the Custom Website Builder, are carried out under a written quote or agreement that sets out the scope, price, timeline and payment terms. Estimates shown on the website are indicative only. Unless that agreement says otherwise, ownership of the final deliverables passes to you once you have paid in full, and we may show the work in our portfolio.</p>
+            </section>
+            
+            <section id="acceptable-use">
+                <h2>9. Acceptable use</h2>
+                <p>When using the Services, you must not:</p>
+                <ul>
+                    <li>break any law, or help someone else do so;</li>
+                    <li>try to hack, overload or disrupt the Services, or access accounts or data that are not yours;</li>
+                    <li>copy or scrape the site or its content in bulk, or use automated tools to place orders;</li>
+                    <li>upload viruses or harmful code;</li>
+                    <li>pretend to be someone else, or post false, abusive, hateful or misleading content;</li>
+                    <li>send spam or unsolicited advertising through our forms.</li>
+                </ul>
+            </section>
+            
+            <section id="your-content">
+                <h2>10. Content you send us</h2>
+                <p>You keep ownership of what you send us, such as reviews, messages, project briefs and files. You allow us to use it to provide the Services and, for public content like reviews, to show it on the site. Please only send content you have the right to share. We may remove content that breaks these Terms.</p>
+            </section>
+            
+            <section id="ip">
+                <h2>11. Our intellectual property</h2>
+                <p>The website, its design, text, graphics, logos and software, and the names Tech Turf, Quinta and Trend Hive, belong to us or our licensors. You may view and use the site for your own personal, non-commercial use. You may not copy, change, sell or reuse any part of it without our written permission.</p>
+            </section>
+            
+            <section id="third-parties">
+                <h2>12. Third-party links and services</h2>
+                <p>The site may link to or use services run by others, such as social networks, maps, video players and AI providers. We are not responsible for their content or practices; their own terms and privacy policies apply.</p>
+            </section>
+            
+            <section id="liability">
+                <h2>13. Our responsibility to you</h2>
+                <p>We work to keep the Services accurate and available, but we provide them "as is" and cannot promise they will always be error-free or uninterrupted. To the extent the law allows, we are not responsible for indirect or unforeseeable losses, such as lost profits or data, and our total liability for any claim about an order is limited to the amount you paid for that order. Nothing in these Terms limits any liability that cannot be limited by law, including your rights as a consumer. See also our <a href="/pages/disclaimer.html">Disclaimer</a>.</p>
+            </section>
+            
+            <section id="indemnity">
+                <h2>14. Indemnity</h2>
+                <p>If you break these Terms or the law while using the Services, and this causes a claim against us, you agree to cover the reasonable losses and costs that result.</p>
+            </section>
+            
+            <section id="termination">
+                <h2>15. Suspension and termination</h2>
+                <p>You can stop using the Services and ask us to close your account at any time. We may suspend or end your access if you break these Terms, if required by law, or to protect the Services or other users. Orders already placed will be handled under these Terms.</p>
+            </section>
+            
+            <section id="changes">
+                <h2>16. Changes to these Terms</h2>
+                <p>We may update these Terms from time to time. The version shown here, with its "Last updated" date, applies from that date. Orders are governed by the Terms in force when they were placed.</p>
+            </section>
+            
+            <section id="law">
+                <h2>17. Governing law and disputes</h2>
+                <p>These Terms are governed by the laws of India. Please contact us first so we can try to resolve any problem. If we cannot, the courts at <span data-tt-legal="jurisdiction">Coimbatore, Tamil Nadu</span> have jurisdiction, without affecting your right as a consumer to approach a Consumer Disputes Redressal Commission.</p>
+            </section>
+            
+            <section id="contact">
+                <h2>18. Contact and grievances</h2>
+                <div class="tt-legal-contact">
+                    <p><strong><span data-tt-legal="grievanceOfficer">Grievance Officer, Tech Turf</span></strong></p>
+                    <p><span data-tt-legal="legalName">Tech Turf</span>, <span data-tt-legal="address">Coimbatore, Tamil Nadu, India</span></p>
+                    <p>Email: <a data-tt-legal="email" href="mailto:techturfofficial12helpout123@gmail.com">techturfofficial12helpout123@gmail.com</a></p>
+                    <p>Phone: <a data-tt-legal="phone" href="tel:+919790683764">+91 97906 83764</a></p>
                 </div>
-            </div>
-
-        </div>
+                <p>We acknowledge complaints within 48 hours and aim to resolve them within one month.</p>
+            </section>
+        </article>
     </main>
 
-    <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
-
-    <!-- All old <style> and <script> content is gone. -->
-
 </body>
 
 </html>

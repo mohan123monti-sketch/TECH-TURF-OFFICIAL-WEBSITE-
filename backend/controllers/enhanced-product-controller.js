@@ -10,7 +10,7 @@ export const getEnhancedProducts = async (req, res) => {
         let query = `
             SELECT p.*, 
                    GROUP_CONCAT(DISTINCT b.name) as branches,
-                   COALESCE(SUM(pbi.stock_quantity), 0) as total_stock
+                   COALESCE(SUM(pbi.stock), 0) as total_stock
             FROM products p
             LEFT JOIN product_branch_inventory pbi ON p.id = pbi.product_id
             LEFT JOIN branches b ON pbi.branch_id = b.id

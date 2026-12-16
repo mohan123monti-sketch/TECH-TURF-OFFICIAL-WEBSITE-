@@ -46,7 +46,7 @@ function renderProducts() {
         <tr class="hover:bg-gray-700/30 transition-colors">
             <td class="p-4 flex items-center gap-3">
                 <div class="w-10 h-10 rounded bg-gray-700 overflow-hidden">
-                    ${product.imageUrl || product.image_url ? `<img src="${normalizeProductImageUrl(product.imageUrl || product.image_url)}" onerror="this.onerror=null;this.src='/public/images/space-bg.png'" class="w-full h-full object-cover">` : '<div class="w-full h-full bg-gray-600 flex items-center justify-center text-xs text-gray-400">N/A</div>'}
+                    ${product.imageUrl || product.image_url ? `<img src="${normalizeProductImageUrl(product.imageUrl || product.image_url)}" onerror="this.onerror=null;this.src='/public/images/space-bg.webp'" class="w-full h-full object-cover">` : '<div class="w-full h-full bg-gray-600 flex items-center justify-center text-xs text-gray-400">N/A</div>'}
                 </div>
                 <span class="font-medium">${product.name}</span>
                 <span class="ml-2 px-2 py-0.5 rounded-md bg-white/5 text-[9px] font-black uppercase text-[#d2670e] border border-[#d2670e]/20">${product.branch || 'Tech Turf'}</span>

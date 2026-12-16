@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Careers | Tech Turf</title>
+    <meta name="description" content="Join the Tech Turf team. See current openings in engineering, AI, aerospace, design and marketing, and apply online.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Careers | Tech Turf">
+    <meta property="og:description" content="Join the Tech Turf team. See current openings in engineering, AI, aerospace, design and marketing, and apply online.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Careers | Tech Turf">
+    <meta name="twitter:description" content="Join the Tech Turf team. See current openings in engineering, AI, aerospace, design and marketing, and apply online.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
+
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="/src/css/tailwind.generated.css">
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
+
+    <!-- Our Centralized Files -->
+    <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <script src="/src/js/features/site-forms.js" defer></script>
+    <script src="/src/js/data/careers-data.js"></script>
+    <script src="/src/js/data/site-data.js"></script>
+</head>
+
+<body data-page="Careers" data-3d-enabled="true">
+
+    <div id="three-container"></div>
+    <div id="header-container"></div>
+
+    <main class="relative z-10 py-24 sm:py-32 px-4">
+        <div class="max-w-7xl mx-auto">
+
+            <!-- Hero -->
+            <div class="text-center mb-32 reveal-hidden">
+                <span class="tt-chip mb-10"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Join Us</span>
+                <h1 class="tt-page-hero-title text-6xl md:text-9xl font-black mb-6 tracking-tighter text-white uppercase leading-none mt-8" data-content-key="careers_title">
+                    Build the<br><span class="text-white">Future</span>
+                </h1>
+                <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.5em] mt-8 opacity-50 reveal-hidden" style="transition-delay: 0.2s;">
+                    Careers at Tech Turf
+                </p>
+                <p class="text-xl md:text-2xl text-white/60 max-w-3xl mx-auto mt-12 font-medium leading-relaxed reveal-hidden" style="transition-delay: 0.4s;" data-content-key="careers_description">
+                    We're a team of engineers, designers and marketers working across software, AI, aerospace and products. Come build with us.
+                </p>
+                <div class="mt-16 reveal-hidden" style="transition-delay: 0.5s;">
+                    <a href="#openings" class="magnetic-btn inline-flex items-center gap-3 px-12 py-5 bg-white text-black text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-gray-200 transition-all shadow-2xl shadow-white/10">
+                        View Openings <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Why Tech Turf -->
+            <section class="mb-40">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] reveal-hidden">Why Tech Turf</h2>
+                </div>
+                <div class="tt-feature-media mb-10 reveal-hidden" style="aspect-ratio: 2 / 1;">
+                    <img src="/assets/images/samples/team-collaboration.svg" alt="Illustration of the Tech Turf team collaborating" loading="lazy" width="800" height="500">
+                </div>
+                <div class="tt-tiles grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="perks"></div>
+            </section>
+
+            <!-- Openings -->
+            <section id="openings" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden">Current Openings</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden">Open<br><span class="text-white/30">positions</span></p>
+                </div>
+                <div class="space-y-6 max-w-5xl mx-auto" id="openings-list"></div>
+            </section>
+
+            <!-- Application form -->
+            <section id="apply" class="max-w-4xl mx-auto scroll-mt-32">
+                <div class="text-center mb-16">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden">Application Form</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden">Apply to<br><span class="text-white/30">Tech Turf</span></p>
+                </div>
+                <div class="tt-fluid-panel iphone-glass p-10 md:p-16 reveal-hidden rounded-[4rem] border border-white/10 shadow-3xl">
+                    <form data-site-form="career" data-subject="Career application" data-success="Application received! Our team will review it and get in touch." class="space-y-8" novalidate>
+                        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="car-first-name" class="tt-form-label">First name *</label>
+                                <input type="text" id="car-first-name" name="first-name" required autocomplete="given-name" class="tt-form-input">
+                            </div>
+                            <div>
+                                <label for="car-last-name" class="tt-form-label">Last name *</label>
+                                <input type="text" id="car-last-name" name="last-name" required autocomplete="family-name" class="tt-form-input">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="car-email" class="tt-form-label">Email *</label>
+                                <input type="email" id="car-email" name="email" required autocomplete="email" class="tt-form-input">
+                            </div>
+                            <div>
+                                <label for="car-phone" class="tt-form-label">Phone / WhatsApp *</label>
+                                <input type="tel" id="car-phone" name="phone" required autocomplete="tel" class="tt-form-input">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="car-role" class="tt-form-label">Role applying for *</label>
+                                <select id="car-role" name="role" required data-query-param="role" class="tt-form-input">
+                                    <option value="">Select a role</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="car-experience" class="tt-form-label">Experience *</label>
+                                <select id="car-experience" name="experience" required class="tt-form-input">
+                                    <option value="">Select experience</option>
+                                    <option>Fresher</option>
+                                    <option>Less than 1 year</option>
+                                    <option>1 – 3 years</option>
+                                    <option>3 – 5 years</option>
+                                    <option>5+ years</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="car-resume" class="tt-form-label">Resume link *</label>
+                                <input type="url" id="car-resume" name="resume" required placeholder="https:// (Google Drive, Dropbox…)" class="tt-form-input">
+                            </div>
+                            <div>
+                                <label for="car-portfolio" class="tt-form-label">Portfolio / LinkedIn / GitHub</label>
+                                <input type="url" id="car-portfolio" name="portfolio" placeholder="https://" class="tt-form-input">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="car-message" class="tt-form-label">About you *</label>
+                            <textarea id="car-message" name="message" rows="5" required placeholder="Tell us about your experience and why you'd like to join Tech Turf." class="tt-form-input resize-none"></textarea>
+                        </div>
+                        <button type="submit" class="magnetic-btn w-full bg-white text-black py-6 text-xs font-black uppercase tracking-[0.2em] rounded-[1.5rem] hover:bg-gray-200 transition-all shadow-2xl shadow-white/10 flex items-center justify-center gap-4">
+                            Submit Application <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script>
+        // Job openings are managed in the admin panel (Admin → Careers).
+        // /src/js/data/careers-data.js is the built-in list used if the backend is unreachable.
+        let OPENINGS = window.TT_CAREERS || [];
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const PERKS = [
+            { icon: 'rocket', title: 'Meaningful Work', text: 'From websites to aerospace, every project ships to real users.' },
+            { icon: 'trending-up', title: 'Grow Fast', text: 'Take ownership early and learn across many technologies.' },
+            { icon: 'users', title: 'Great Team', text: 'Work with people who care about building things well.' },
+            { icon: 'lightbulb', title: 'Space to Innovate', text: 'R&D time and support for your own ideas.' }
+        ];
+
+        const card = (x, i) => `
+            <article class="iphone-glass p-8 rounded-[2.5rem] border border-white/5 hover-lift reveal-hidden" style="transition-delay: ${(i % 4) * 0.08}s;">
+                <div class="w-12 h-12 rounded-2xl iphone-glass flex items-center justify-center border border-white/10 mb-6">
+                    <i data-lucide="${x.icon}" class="w-5 h-5 text-white"></i>
+                </div>
+                <h3 class="text-lg font-black text-white uppercase tracking-tight mb-2">${x.title}</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">${x.text}</p>
+            </article>`;
+        document.getElementById('perks').innerHTML = PERKS.map(card).join('');
+
+        const list = document.getElementById('openings-list');
+        const roleSelect = document.getElementById('car-role');
+
+        function renderOpenings() {
+            if (OPENINGS.length === 0) {
+                list.innerHTML = `
+                    <div class="iphone-glass p-12 rounded-[3rem] border border-white/5 text-center reveal-hidden">
+                        <i data-lucide="search" class="w-10 h-10 text-white/40 mx-auto mb-6"></i>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight mb-3">No open positions right now</h3>
+                        <p class="text-gray-400 max-w-xl mx-auto mb-8">We're always happy to hear from talented people. Send a general application and we'll reach out when a role fits you.</p>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <a href="#apply" onclick="ttSelectAndScroll('car-role', 'general')" class="tt-card-cta">General Application <i data-lucide="arrow-down" class="w-4 h-4"></i></a>
+                            <a href="/pages/internship.html" class="tt-card-cta transition-link">Looking for an internship? <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+                        </div>
+                    </div>`;
+            } else {
+                list.innerHTML = OPENINGS.map((job, i) => `
+                    <article class="iphone-glass p-8 md:p-10 rounded-[3rem] border border-white/5 reveal-hidden" style="transition-delay: ${i * 0.08}s;">
+                        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+                            <div>
+                                <h3 class="text-2xl font-black text-white uppercase tracking-tight mb-3">${esc(job.title)}</h3>
+                                <div class="flex flex-wrap gap-2 mb-5">
+                                    ${[job.team, job.type, job.location, job.experience].filter(Boolean).map(t => `<span class="tt-chip">${esc(t)}</span>`).join('')}
+                                </div>
+                                <p class="text-gray-400 text-sm leading-relaxed mb-4">${esc(job.summary || '')}</p>
+                                ${(job.requirements || []).length ? `<ul class="space-y-2">${job.requirements.map(r => `<li class="flex gap-3 text-sm text-white/70"><i data-lucide="check" class="w-4 h-4 text-orange-400 flex-shrink-0 mt-0.5"></i>${esc(r)}</li>`).join('')}</ul>` : ''}
+                            </div>
+                            <button type="button" onclick="ttSelectAndScroll('car-role', '${esc(job.id)}')" class="tt-card-cta flex-shrink-0">Apply <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                        </div>
+                    </article>`).join('');
+            }
+
+            // Role list in the form: every open role, plus a general application.
+            const chosen = roleSelect.value || new URLSearchParams(location.search).get('role') || '';
+            roleSelect.length = 1; // keep "Select a role"
+            OPENINGS.forEach(job => roleSelect.add(new Option(job.title, job.id)));
+            roleSelect.add(new Option('General application', 'general'));
+            if ([...roleSelect.options].some(o => o.value && o.value === chosen)) roleSelect.value = chosen;
+            else if (OPENINGS.length === 0) roleSelect.value = 'general';
+
+            if (window.lucide) lucide.createIcons();
+            if (window.handleScrollReveal) window.handleScrollReveal();
+        }
+
+        renderOpenings();
+        window.ttSiteData('careers', OPENINGS).then(next => {
+            if (window.ttSameList(next, OPENINGS)) return;
+            OPENINGS = next;
+            renderOpenings();
+        });
+    </script>
+</body>
+
+</html>

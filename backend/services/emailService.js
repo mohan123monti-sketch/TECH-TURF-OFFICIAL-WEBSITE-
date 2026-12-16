@@ -1,15 +1,19 @@
-import transporter from '../config/mailer.js';
+import transporter, { mailConfigured, mailFrom } from '../config/mailer.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
-export const sendEmail = async (to, subject, text, html) => {
+export const sendEmail = async (to, subject, text, html, attachments = []) => {
+    if (!mailConfigured) {
+        throw new Error('Email is not set up: add EMAIL_USER and EMAIL_PASS to backend/.env');
+    }
     try {
         const mailOptions = {
-            from: process.env.EMAIL_USER,
+            from: mailFrom,
             to,
             subject,
             text,
-            html
+            html,
+            ...(attachments.length ? { attachments } : {})
         };
 
         const info = await transporter.sendMail(mailOptions);

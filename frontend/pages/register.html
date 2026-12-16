@@ -2,18 +2,37 @@
 <html lang="en">
 
 <head>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Tech Turf - Identity Initiation</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Create an Account | Tech Turf</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Create an Account | Tech Turf">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Create an Account | Tech Turf">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
   <!-- External Libraries -->
   <link rel="stylesheet" href="/src/css/tailwind.generated.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
   <!-- Our New Centralized Files -->
   <link rel="stylesheet" href="/src/css/pages/style.css">
-  <script src="/src/js/core/layout.js" defer></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+  <script src="/src/js/core/layout.js" defer blocking="render"></script>
 
   <style>
     body {
@@ -199,9 +218,14 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/src/css/pages/auth-mobile.css">
 </head>
 
 <body>
+  <a href="/index.html" class="tt-auth-home" aria-label="Back to Tech Turf home">
+    <img src="/assets/logos/tech-turf-sm.webp" alt="" width="30" height="30">
+    <span>Home</span>
+  </a>
   <!-- 3D Canvas Background -->
   <div id="canvas-container"></div>
 
@@ -223,31 +247,24 @@
 
       <form id="register-form" class="space-y-6">
         <div class="input-group">
-          <input type="text" id="username" required placeholder="Display Name / Alias" autocomplete="off"
+          <input type="text" id="username" required placeholder="Full name" autocomplete="name" aria-label="Full name"
             class="glass-input w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-white/30 transition-all text-sm font-medium">
           <i data-lucide="user" class="absolute-icon"></i>
         </div>
 
         <div class="input-group">
-          <input type="email" id="email" required placeholder="Communication Channel (Email)" autocomplete="off"
+          <input type="email" id="email" required placeholder="Email address" autocomplete="email" aria-label="Email address"
             class="glass-input w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-white/30 transition-all text-sm font-medium">
           <i data-lucide="mail" class="absolute-icon"></i>
         </div>
 
         <div class="input-group">
-          <input type="password" id="password" required placeholder="Security Key (Min 8 chars)" minlength="8"
+          <input type="password" id="password" required placeholder="Password (8+ characters, letters and numbers)" minlength="8" autocomplete="new-password" aria-label="Password, at least 8 characters with letters and numbers"
             class="glass-input w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-white/30 transition-all text-sm font-medium">
           <i data-lucide="lock" class="absolute-icon"></i>
           <button type="button" class="toggle-password" onclick="window.togglePasswordVisibility('password', this)">
             <i data-lucide="eye" class="w-4 h-4"></i>
           </button>
-        </div>
-
-        <div class="flex justify-between items-center py-4 text-sm px-2">
-          <a href="login.html"
-            class="text-[10px] text-orange-500 hover:text-orange-400 transition-colors font-black uppercase tracking-widest">Existing
-            Identity?</a>
-          <span class="text-[10px] text-white/10 uppercase tracking-widest font-black">Secure Relay</span>
         </div>
 
         <button type="submit" id="register-button"
@@ -256,10 +273,11 @@
           <i data-lucide="shield-check" class="w-4 h-4"></i>
         </button>
       </form>
+      <p class="tt-auth-switch">Already have an account? <a href="login.html">Sign in</a></p>
     </div>
   </div>
 
-  <div id="message-container"></div>
+  <div id="message-container" class="fixed top-4 right-4 z-[9999] space-y-3 pointer-events-none" role="status" aria-live="polite"></div>
 
   <script>
     // --- 3D Background Logic ---
@@ -354,9 +372,7 @@
       // 1. Safety Check for dependencies
       if (typeof window.showMessage !== 'function' || typeof window.API_BASE_URL === 'undefined' || window.API_BASE_URL.includes('8080')) {
         console.warn('Registration: Layout dependencies missing, using fallbacks');
-        window.API_BASE_URL = (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.protocol.startsWith('file'))
-            ? `${window.location.origin}/api`
-            : (window.location.port === '5001' ? 'http://localhost:5001/api' : 'http://localhost:5000/api');
+        window.API_BASE_URL = ((() => { const l = window.location, h = l.hostname; const dev = l.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local') || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(h); return !dev || l.port === '5001' ? `${l.origin}/api` : `http://${h || 'localhost'}:5001/api`; })());
         window.showMessage = (type, msg) => alert(`${type.toUpperCase()}: ${msg}`);
         window.isLoggedIn = () => !!localStorage.getItem('tt_token');
       }
@@ -369,7 +385,8 @@
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
 
-        if (password.length < 8) { window.showMessage('error', 'Key must be at least 8 characters.'); return; }
+        if (password.length < 8) { window.showMessage('error', 'Password must be at least 8 characters.'); return; }
+        if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) { window.showMessage('error', 'Password must include at least one letter and one number.'); return; }
 
         registerButton.disabled = true; btnText.textContent = 'Initializing...';
 

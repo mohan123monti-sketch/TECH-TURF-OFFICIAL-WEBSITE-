@@ -7,8 +7,12 @@
     "start": "npx http-server ./ -p 3601",
     "dev": "npx live-server --port=3601",
     "build:css": "tailwindcss -c ../tailwind.config.js -i ./src/css/tailwind.input.css -o ./src/css/tailwind.generated.css --minify",
-    "build": "npm run build:css && echo 'Static site ready for deployment'",
-    "deploy": "echo 'Ready for deployment'"
+    "build": "npm run build:seo && npm run build:css && npm run build:react && echo Static site ready for deployment",
+    "deploy": "echo 'Ready for deployment'",
+    "build:react": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:seo": "node scripts/seo.mjs",
+    "build:icons": "node scripts/build-icons.mjs"
   },
   "keywords": [
     "ecommerce",
@@ -21,8 +25,22 @@
   "author": "Tech Turf Team",
   "license": "ISC",
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "http-server": "^14.1.1",
     "live-server": "^1.2.2",
-    "tailwindcss": "^3.4.17"
+    "lucide": "^1.92.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "three": "^0.187.0"
   }
 }
