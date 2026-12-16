@@ -1,6 +1,6 @@
 // Enhanced Admin Routes
 import express from 'express';
-import { protect, adminOnly } from '../middleware/auth-middleware.js';
+import { protect, adminOnly, requirePermission } from '../middleware/auth-middleware.js';
 import { 
     getAllBranches, getBranchById, createBranch, updateBranch, deleteBranch,
     getBranchInventory, updateBranchInventory, getLowStockAlerts 
@@ -26,34 +26,36 @@ import {
 const router = express.Router();
 
 // ============= BRANCH MANAGEMENT =============
+// The fixed paths must come before '/branches/:id', or Express treats
+// "inventory" and "low-stock-alerts" as a branch id.
+router.get('/branches/inventory', protect, adminOnly, getBranchInventory);
+router.put('/branches/inventory', protect, adminOnly, updateBranchInventory);
+router.get('/branches/low-stock-alerts', protect, adminOnly, getLowStockAlerts);
+
 router.get('/branches', protect, adminOnly, getAllBranches);
 router.get('/branches/:id', protect, adminOnly, getBranchById);
 router.post('/branches', protect, adminOnly, createBranch);
 router.put('/branches/:id', protect, adminOnly, updateBranch);
 router.delete('/branches/:id', protect, adminOnly, deleteBranch);
 
-router.get('/branches/inventory', protect, adminOnly, getBranchInventory);
-router.put('/branches/inventory', protect, adminOnly, updateBranchInventory);
-router.get('/branches/low-stock-alerts', protect, adminOnly, getLowStockAlerts);
-
 // ============= ENHANCED PRODUCTS =============
-router.get('/products/enhanced', protect, adminOnly, getEnhancedProducts);
-router.post('/products/enhanced', protect, adminOnly, createEnhancedProduct);
-router.put('/products/enhanced/:id', protect, adminOnly, updateEnhancedProduct);
+router.get('/products/enhanced', protect, requirePermission('products'), getEnhancedProducts);
+router.post('/products/enhanced', protect, requirePermission('products'), createEnhancedProduct);
+router.put('/products/enhanced/:id', protect, requirePermission('products'), updateEnhancedProduct);
 
-router.post('/products/bulk-update', protect, adminOnly, bulkUpdateProducts);
-router.delete('/products/bulk-delete', protect, adminOnly, bulkDeleteProducts);
-router.get('/products/analytics', protect, adminOnly, getProductAnalytics);
+router.post('/products/bulk-update', protect, requirePermission('products'), bulkUpdateProducts);
+router.delete('/products/bulk-delete', protect, requirePermission('products'), bulkDeleteProducts);
+router.get('/products/analytics', protect, requirePermission('products'), getProductAnalytics);
 
 // ============= ENHANCED ORDERS =============
-router.get('/orders/enhanced', protect, adminOnly, getEnhancedOrders);
-router.put('/orders/enhanced/:id/status', protect, adminOnly, updateEnhancedOrderStatus);
-router.put('/orders/enhanced/:id/items', protect, adminOnly, modifyOrderItems);
-router.get('/orders/:id/history', protect, adminOnly, getOrderHistory);
+router.get('/orders/enhanced', protect, requirePermission('products'), getEnhancedOrders);
+router.put('/orders/enhanced/:id/status', protect, requirePermission('products'), updateEnhancedOrderStatus);
+router.put('/orders/enhanced/:id/items', protect, requirePermission('products'), modifyOrderItems);
+router.get('/orders/:id/history', protect, requirePermission('products'), getOrderHistory);
 
-router.post('/orders/bulk-update-status', protect, adminOnly, bulkUpdateOrderStatus);
-router.get('/orders/export', protect, adminOnly, exportOrders);
-router.get('/orders/analytics', protect, adminOnly, getOrderAnalytics);
+router.post('/orders/bulk-update-status', protect, requirePermission('products'), bulkUpdateOrderStatus);
+router.get('/orders/export', protect, requirePermission('products'), exportOrders);
+router.get('/orders/analytics', protect, requirePermission('products'), getOrderAnalytics);
 
 // ============= ENHANCED USERS =============
 router.get('/users/enhanced', protect, adminOnly, getAllUsers);

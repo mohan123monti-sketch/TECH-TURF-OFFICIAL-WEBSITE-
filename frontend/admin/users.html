@@ -2,98 +2,99 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Admin Users</title>
+    <meta name="robots" content="noindex, nofollow">
+    <title>Tech Turf Admin - Users & Access</title>
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="admin-ui.css">
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <script src="admin-layout.js" defer></script>
     <script src="users.js" defer></script>
-    <script src="/src/js/ai/nexus-ai.js" defer></script>
 </head>
 
-<body data-3d-enabled="true" class="text-white font-sans antialiased overflow-hidden">
-    <!-- 3D Background -->
-    <div id="three-container" class="fixed inset-0 -z-50"></div>
-
+<body class="text-white font-sans antialiased overflow-hidden bg-black">
     <div id="app-container" class="flex h-screen overflow-hidden relative z-10">
         <aside id="sidebar-container" class="w-64 iphone-glass border-r border-white/5 hidden md:flex flex-col"></aside>
         <div class="flex-1 flex flex-col overflow-hidden">
-            <header id="topbar-container"
-                class="h-16 iphone-glass border-b border-white/5 flex items-center justify-between px-6"></header>
-            <main class="flex-1 overflow-x-hidden overflow-y-auto p-6">
-                <div class="flex justify-between items-center mb-8">
-                    <h1 class="text-2xl font-black tracking-tight">User Management</h1>
-                    <button onclick="openInviteModal()"
-                        class="iphone-glass text-white px-6 py-2 rounded-xl flex items-center hover:bg-white/10 transition-all font-bold">
-                        <i data-lucide="user-plus" class="w-4 h-4 mr-2"></i> Invite User
-                    </button>
-                </div>
-                <div class="iphone-glass rounded-[2rem] border border-white/5 overflow-hidden">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="iphone-glass text-white/50 text-[10px] uppercase tracking-[0.2em]">
-                                <th class="p-6 font-bold">User</th>
-                                <th class="p-6 font-bold">Role</th>
-                                <th class="p-6 font-bold">Last Login</th>
-                                <th class="p-6 font-bold">Status</th>
-                                <th class="p-6 font-bold text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="users-tbody" class="divide-y divide-white/5 text-sm">
-                            <!-- Users will be loaded here -->
-                        </tbody>
-                    </table>
+            <header id="topbar-container" class="h-16 iphone-glass border-b border-white/5 flex items-center justify-between px-4 md:px-6"></header>
+            <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-8">
+                <div class="max-w-6xl mx-auto">
+                    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+                        <div>
+                            <p class="tt-admin-eyebrow">People</p>
+                            <h1 class="text-3xl md:text-5xl">Users & Access</h1>
+                            <p class="text-gray-400 text-sm mt-1">Give team members a role to open their part of the admin panel. Customers keep the "Customer" role.</p>
+                        </div>
+                        <button id="u-add" type="button" class="tt-admin-btn-primary"><i data-lucide="user-plus" class="w-4 h-4"></i> Add team member</button>
+                    </div>
+
+                    <div id="u-roles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6"></div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                            <input id="u-search" type="search" placeholder="Search name or email" class="tt-admin-input !pl-10" aria-label="Search users">
+                        </div>
+                        <select id="u-filter" class="tt-admin-input sm:!w-56" aria-label="Filter by role">
+                            <option value="all">Everyone</option>
+                            <option value="staff">Team members only</option>
+                            <option value="user">Customers only</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+
+                    <div class="tt-admin-card overflow-x-auto">
+                        <table class="tt-admin-table">
+                            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th><th class="w-24"></th></tr></thead>
+                            <tbody id="u-body"><tr><td colspan="6" class="text-center text-gray-500 py-10">Loading…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <p class="text-gray-500 text-xs mt-3">Changes apply straight away, even if the person is signed in. Only a super admin can make someone an admin or change another admin.</p>
                 </div>
             </main>
         </div>
     </div>
 
-    <!-- Invite User Modal -->
-    <div id="invite-modal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
-        <div class="iphone-glass rounded-[2rem] p-8 w-full max-w-md border border-white/10 shadow-2xl">
-            <div class="flex justify-between items-center mb-8">
-                <h3 class="text-xl font-black text-white tracking-tight">Invite New User</h3>
-                <button onclick="closeInviteModal()"
-                    class="w-10 h-10 iphone-glass rounded-xl flex items-center justify-center text-gray-400 hover:text-white transition-all">
-                    <i data-lucide="x" class="w-6 h-6"></i>
-                </button>
+    <!-- Add team member -->
+    <div id="u-drawer" class="tt-admin-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="u-d-title">
+        <div class="tt-admin-drawer-panel !max-w-lg">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <h2 id="u-d-title" class="text-lg font-black">Add team member</h2>
+                <button type="button" class="tt-admin-icon-btn" data-close-drawer aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form id="invite-form" onsubmit="inviteUser(event)" class="space-y-6">
+            <form id="u-form" class="flex-1 overflow-y-auto px-6 py-6 space-y-5">
                 <div>
-                    <label class="block text-sm font-medium text-gray-400 mb-2">Username</label>
-                    <input type="text" name="username" required
-                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none">
+                    <label for="u-name" class="tt-admin-label">Full name *</label>
+                    <input id="u-name" name="name" required maxlength="100" autocomplete="off" class="tt-admin-input">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-400 mb-2">Email Address</label>
-                    <input type="email" name="email" required
-                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none">
+                    <label for="u-email" class="tt-admin-label">Email *</label>
+                    <input id="u-email" name="email" type="email" required maxlength="200" autocomplete="off" class="tt-admin-input">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-400 mb-2">Temporary Password</label>
-                    <input type="password" name="password" required
-                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none">
+                    <label for="u-role" class="tt-admin-label">Role *</label>
+                    <select id="u-role" name="role" required class="tt-admin-input"></select>
+                    <p id="u-role-help" class="tt-admin-help"></p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-400 mb-2">Role</label>
-                    <select name="role"
-                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:bg-white/10 transition-all outline-none appearance-none">
-                        <option value="user" class="bg-gray-900">User</option>
-                        <option value="admin" class="bg-gray-900">Admin</option>
-                        <option value="content_manager" class="bg-gray-900">Content Manager</option>
-                        <option value="product_manager" class="bg-gray-900">Product Manager</option>
-                        <option value="support_agent" class="bg-gray-900">Support Agent</option>
-                    </select>
+                    <label for="u-password" class="tt-admin-label">Temporary password *</label>
+                    <div class="flex gap-2">
+                        <input id="u-password" name="password" type="text" required minlength="12" maxlength="128" autocomplete="new-password" class="tt-admin-input font-mono">
+                        <button id="u-generate" type="button" class="tt-admin-btn-secondary"><i data-lucide="wand-2" class="w-4 h-4"></i> Generate</button>
+                    </div>
+                    <p class="tt-admin-help">At least 12 characters. Share it privately; they can change it from "Lost key?" on the sign-in page.</p>
                 </div>
-                <button type="submit"
-                    class="w-full bg-white text-black font-bold py-3 rounded-xl hover:bg-gray-200 transition-all mt-4">
-                    Send Invitation
-                </button>
             </form>
+            <div class="px-6 py-4 border-t border-white/10 flex items-center gap-3">
+                <p id="u-error" class="flex-1 text-sm text-red-300" role="alert"></p>
+                <button type="button" class="tt-admin-btn-secondary" data-close-drawer>Cancel</button>
+                <button id="u-save" type="submit" form="u-form" class="tt-admin-btn-primary">Create account</button>
+            </div>
         </div>
     </div>
 </body>

@@ -27,8 +27,6 @@ frontend/
 ├── public/                      # Static assets
 │   ├── images/                  # Optimized images
 │   ├── icons/                   # Favicons & UI icons
-│   └── data/                    # JSON data files
-│       └── nexus-ai-knowledge.json
 │
 ├── src/                         # Source files
 │   ├── css/                     # Modular stylesheets
@@ -70,7 +68,6 @@ frontend/
 │       │   └── trend-hive-3d.js
 │       │
 │       ├── ai/                  # AI System
-│       │   └── nexus-ai.js     # Nexus AI chatbot
 │       │
 │       └── admin/               # Admin scripts
 │           └── admin-dashboard.js
@@ -86,7 +83,6 @@ frontend/
 │   ├── quinta.html
 │   ├── trend-hive.html
 │   ├── click-sphere.html
-│   ├── nexus-ai.html
 │   ├── dashboard.html
 │   ├── orders.html
 │   ├── wishlist.html
@@ -148,7 +144,6 @@ frontend/
 - **core/** - Essential system functions
 - **features/** - Business logic modules
 - **effects/** - Visual enhancements
-- **ai/** - Nexus AI system
 - **admin/** - Admin-specific code
 
 ---
@@ -342,7 +337,6 @@ Enable/disable features in `config.js`:
 
 ```javascript
 FEATURES: {
-  NEXUS_AI: true,
   SOCIAL_LOGIN: true,
   REAL_TIME_UPDATES: false,
   ADVANCED_SEARCH: true
@@ -373,7 +367,6 @@ Modify CSS variables in `/src/css/base.css`:
 - ✅ **Responsive Design** - Mobile, tablet, desktop optimized
 
 ### Advanced Features
-- 🤖 **Nexus AI** - Intelligent chatbot assistant
 - 🎨 **3D Visualizations** - Quinta Orbital, Trend Hive
 - 🌍 **Multi-language** - India localization support (INR, regional languages)
 - 🔍 **Advanced Search** - Filters, sorting, live suggestions

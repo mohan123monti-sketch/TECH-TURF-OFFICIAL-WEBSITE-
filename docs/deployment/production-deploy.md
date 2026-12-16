@@ -26,7 +26,7 @@ Required:
 Optional:
 - SERVE_FRONTEND=true
 - FRONTEND_BASE_URL=https://your-domain.com (used for dev-style redirects when frontend is separate)
-- EMAIL_USER, EMAIL_PASS, NEXUS_AI_API_KEY, GOOGLE_CLIENT_ID
+- EMAIL_USER, EMAIL_PASS, GOOGLE_CLIENT_ID
 
 ## Build And Start Commands
 

@@ -7,16 +7,7 @@ const autoHealState = {
     }
 };
 
-const parseJwtPayload = (jwtToken) => {
-    if (!jwtToken || jwtToken.split('.').length < 2) return null;
-    try {
-        const payload = jwtToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        const decoded = atob(payload);
-        return JSON.parse(decoded);
-    } catch {
-        return null;
-    }
-};
+// parseJwtPayload() comes from admin-layout.js, which loads first on this page.
 
 const tokenPayload = parseJwtPayload(token);
 const isAdminUser = ['admin', 'superadmin'].includes(tokenPayload?.role);

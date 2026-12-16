@@ -23,6 +23,7 @@ backend/dist/
 
 # Ignore local databases and logs
 backend/database/*.sqlite
+backend/backups/
 backend/*.log
 backend/*.txt
 *.log

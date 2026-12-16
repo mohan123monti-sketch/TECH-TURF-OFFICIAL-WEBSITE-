@@ -2,21 +2,42 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - About Us</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>About Us | Tech Turf</title>
+    <meta name="description" content="Tech Turf is an innovation-driven technology company founded in 2025 by Mohanaprasad J, working across aerospace, product development, software, AI and digital services. Ideas to Orbit.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="About Us | Tech Turf">
+    <meta property="og:description" content="Tech Turf is an innovation-driven technology company founded in 2025 by Mohanaprasad J, working across aerospace, product development, software, AI and digital services. Ideas to Orbit.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="About Us | Tech Turf">
+    <meta name="twitter:description" content="Tech Turf is an innovation-driven technology company founded in 2025 by Mohanaprasad J, working across aerospace, product development, software, AI and digital services. Ideas to Orbit.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Our New Centralized Files -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
     <script src="/src/js/pages/about-team.js" defer></script>
 </head>
-<!-- 
+<!--
   data-page="About" tells layout.js which nav link to highlight.
   data-3d-enabled="true" tells layout.js to load the 3D background.
 -->
@@ -29,63 +50,167 @@
     <!-- This div will be filled by layout.js -->
     <div id="header-container"></div>
 
-    <!-- Main Page Content -->
-    <main class="relative z-10 py-24 sm:py-32 px-4">
+    <!-- Main Page Content. Text comes from /src/js/pages/about-content.js; admins edit it in
+         Admin → About Us Page. The text below is what shows if scripts don't run. -->
+    <main id="tt-about" class="relative z-10 py-24 sm:py-32 px-4">
         <div class="max-w-7xl mx-auto">
 
-            <!-- Hero Section -->
-            <div class="text-center mb-40 reveal-hidden">
-                <h1 class="tt-page-hero-title text-6xl md:text-9xl font-black mb-6 tracking-tighter text-white uppercase leading-none" data-content-key="about_title">
-                    Digital<br><span class="text-white">Architects</span>
+            <!-- Hero -->
+            <div class="text-center mb-32 reveal-hidden">
+                <span class="tt-chip mb-10"><i data-lucide="rocket" class="w-3.5 h-3.5"></i> <span data-about="hero.chip">About Us</span></span>
+                <h1 class="tt-page-hero-title text-5xl md:text-8xl font-black mb-6 tracking-tighter text-white uppercase leading-none mt-8">
+                    <span data-about="hero.title1">Building Technology</span><br><span class="text-white" data-about="hero.title2">for Tomorrow</span>
                 </h1>
-                <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.5em] mt-8 opacity-50 reveal-hidden"
-                    style="transition-delay: 0.2s;">
-                    Collective Intelligence // Protocol v4.0
+                <p class="text-[10px] font-black uppercase tracking-[0.5em] mt-8 reveal-hidden" style="transition-delay: 0.2s; color:#F26522;" data-about="hero.tagline">
+                    Ideas to Orbit · Innovation to Impact
                 </p>
                 <p class="text-xl md:text-2xl text-white/60 max-w-3xl mx-auto mt-12 font-medium leading-relaxed reveal-hidden"
-                    style="transition-delay: 0.4s;" data-content-key="about_description">
-                    A syndicate of visionary engineers, designers, and strategists dedicated to architecting the digital
-                    frontier.
+                    style="transition-delay: 0.4s;" data-about="hero.description">
+                    Tech Turf is an innovation-driven technology company founded in 2025 with a vision to transform ideas
+                    into meaningful technological solutions.
                 </p>
             </div>
 
-            <!-- Our Mission Section -->
-            <section class="mb-40">
-                <div class="grid md:grid-cols-2 gap-20 items-center">
-                    <div
-                        class="iphone-glass p-12 sm:p-20 order-2 md:order-1 reveal-hidden rounded-[4rem] border border-white/5 shadow-3xl">
-                        <h2
-                            class="text-4xl sm:text-6xl font-black mb-10 text-white tracking-tighter uppercase leading-none">
-                            Our<br><span class="text-white/30">Mission</span></h2>
-                        <div class="space-y-8">
-                            <p class="text-lg text-gray-400 font-medium leading-relaxed opacity-70" data-content-key="mission">
-                                To architect digital ecosystems that are not only powerful and scalable but also
-                                intuitive and aesthetic. We believe in the transformative power of high-fidelity
-                                engineering.
-                            </p>
-                            <p class="text-lg text-gray-400 font-medium leading-relaxed opacity-70" data-content-key="vision">
-                                We bridge the gap between ambitious concepts and market-active reality, acting as your
-                                primary partner in digital evolution.
-                            </p>
+            <!-- Introduction -->
+            <section id="intro" class="mb-40">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                    <div class="space-y-6 text-lg text-gray-400 leading-relaxed reveal-hidden">
+                        <div class="space-y-6" data-about-paras="intro.paragraphs">
+                            <p>We bring together engineering, creativity, research and digital innovation to build technologies
+                                that address real-world challenges.</p>
                         </div>
+                        <p class="text-2xl md:text-3xl font-black text-white uppercase tracking-tight leading-tight pt-4">
+                            <span data-about="intro.highlight1">We don't just imagine the future.</span><br><span style="color:#F26522" data-about="intro.highlight2">We work to build it.</span>
+                        </p>
                     </div>
-                    <div class="text-center order-1 md:order-2 reveal-hidden" style="transition-delay: 0.2s;">
-                        <div
-                            class="w-72 h-72 md:w-96 md:h-96 mx-auto rounded-[4rem] iphone-glass flex items-center justify-center border border-white/10 shadow-3xl">
-                            <i data-lucide="target" class="w-24 h-24 md:w-32 md:h-32 text-white"></i>
+                    <div class="grid grid-cols-2 gap-5 reveal-hidden" style="transition-delay: 0.15s;" id="story-stats"></div>
+                </div>
+            </section>
+
+            <!-- Our Story -->
+            <section id="story" class="mb-40 scroll-mt-32">
+                <div class="iphone-glass p-10 sm:p-16 md:p-20 rounded-[4rem] border border-white/5 shadow-3xl reveal-hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                        <div>
+                            <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6" data-about="story.label">Our Story</h2>
+                            <p class="text-4xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none">
+                                <span data-about="story.title1">The Beginning</span><br><span class="text-white/30" data-about="story.title2">of an Idea</span></p>
+                        </div>
+                        <div class="lg:col-span-2 space-y-6 text-lg text-gray-400 leading-relaxed">
+                            <div class="space-y-6" data-about-paras="story.paragraphs">
+                                <p>Tech Turf began in 2025 with a simple belief: great ideas deserve the opportunity to become reality.</p>
+                            </div>
+                            <p class="text-white font-bold" data-about="story.closing">From a small idea to a bigger ambition, our journey has only begun.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Meet the Team Section -->
-            <section>
-                <div class="text-center mb-24">
-                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-12 reveal-hidden">Team
-                        Architects</h2>
+            <!-- Founder & Leadership -->
+            <section id="leadership" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden" data-about="leadership.label">Founder &amp; Leadership</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden"><span data-about="leadership.title1">Leadership</span><br><span class="text-white/30" data-about="leadership.title2">driven by vision</span></p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-stretch">
+                    <article class="lg:col-span-2 iphone-glass p-12 text-center rounded-[3rem] border border-white/5 shadow-2xl reveal-hidden flex flex-col justify-center" id="founder-card"></article>
+                    <div class="lg:col-span-3 iphone-glass p-10 sm:p-14 rounded-[3rem] border border-white/5 reveal-hidden" style="transition-delay: 0.1s;">
+                        <div class="space-y-6 text-gray-400 leading-relaxed mb-10" data-about-paras="leadership.paragraphs">
+                            <p>Tech Turf was founded in 2025 by <strong class="text-white">Mohanaprasad J</strong>, with the
+                                ambition of building a technology company that explores innovation across multiple industries.</p>
+                        </div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-5" data-about="leadership.philosophyLabel">Our leadership philosophy</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10" id="principles"></div>
+                        <p class="text-gray-400 leading-relaxed" data-about="leadership.closing">We believe leadership is not just about creating an
+                            organisation; it is about creating opportunities for people to learn, experiment and build the
+                            future together.</p>
+                    </div>
                 </div>
 
+                <!-- Core team leads (below the founder / CEO profile) -->
+                <div class="mt-16" id="leaders-block">
+                    <p class="text-center text-[10px] font-black uppercase tracking-[0.5em] text-white/30 mb-10 reveal-hidden" data-about="leadership.teamLabel">Core Team</p>
+                    <div id="leaders-grid" class="tt-team-grid grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+                </div>
+            </section>
+
+            <!-- Mission & Vision -->
+            <section id="mission" class="mb-40 scroll-mt-32">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="iphone-glass p-12 sm:p-16 reveal-hidden rounded-[4rem] border border-white/5 shadow-3xl">
+                        <div class="w-14 h-14 rounded-2xl iphone-glass flex items-center justify-center border border-white/10 mb-8">
+                            <i data-lucide="target" class="w-6 h-6" style="color:#F26522"></i>
+                        </div>
+                        <h2 class="text-4xl sm:text-5xl font-black mb-8 text-white tracking-tighter uppercase leading-none">
+                            <span data-about="mission.title1">Our</span> <span class="text-white/30" data-about="mission.title2">Mission</span></h2>
+                        <div class="space-y-5 text-lg text-gray-400 font-medium leading-relaxed" data-about-paras="mission.paragraphs">
+                            <p>To develop innovative, reliable and impactful technological solutions by combining engineering
+                                excellence, creative thinking and emerging technologies.</p>
+                        </div>
+                    </div>
+                    <div id="vision" class="iphone-glass p-12 sm:p-16 reveal-hidden rounded-[4rem] border border-white/5 shadow-3xl" style="transition-delay: 0.1s;">
+                        <div class="w-14 h-14 rounded-2xl iphone-glass flex items-center justify-center border border-white/10 mb-8">
+                            <i data-lucide="telescope" class="w-6 h-6" style="color:#F26522"></i>
+                        </div>
+                        <h2 class="text-4xl sm:text-5xl font-black mb-8 text-white tracking-tighter uppercase leading-none">
+                            <span data-about="vision.title1">Our</span> <span class="text-white/30" data-about="vision.title2">Vision</span></h2>
+                        <div class="space-y-5 text-lg text-gray-400 font-medium leading-relaxed" data-about-paras="vision.paragraphs">
+                            <p>To become a globally recognised technology and innovation company, contributing to the
+                                advancement of aerospace, intelligent systems, digital technologies and next-generation products.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Core Values -->
+            <section id="values" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden" data-about="values.label">Our Core Values</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden"><span data-about="values.title1">The principles</span><br><span class="text-white/30" data-about="values.title2">that drive us</span></p>
+                </div>
+                <div class="tt-tiles grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="values-grid"></div>
+            </section>
+
+            <!-- Our Philosophy -->
+            <section id="philosophy" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden" data-about="philosophy.label">Our Philosophy</h2>
+                    <p class="text-3xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden"><span data-about="philosophy.title1">Dream. Innovate.</span><br><span style="color:#F26522" data-about="philosophy.title2">Inspire. Ignite.</span></p>
+                    <p class="text-lg text-gray-400 mt-8 reveal-hidden" data-about="philosophy.subtitle">Four words. One philosophy. An endless pursuit of innovation.</p>
+                </div>
+                <div class="tt-tiles grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="philosophy-grid"></div>
+            </section>
+
+            <!-- Company Journey -->
+            <section id="journey" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-20">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden" data-about="journey.label">Our Journey</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden"><span data-about="journey.title1">Every milestone</span><br><span class="text-white/30" data-about="journey.title2">begins with an idea</span></p>
+                </div>
+                <ol class="tt-journey max-w-4xl mx-auto" id="journey-list"></ol>
+            </section>
+
+            <!-- Meet the Team (loaded from the backend by about-team.js; hidden when there are no profiles) -->
+            <section id="team" class="mb-40 scroll-mt-32">
+                <div class="text-center mb-24">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-12 reveal-hidden" data-about="team.label">The Team</h2>
+                </div>
                 <div id="team-grid" class="grid grid-cols-1 md:grid-cols-3 gap-10"></div>
+            </section>
+
+            <!-- The Future Starts Here (CTA) -->
+            <section class="reveal-hidden">
+                <div class="iphone-glass max-w-5xl mx-auto p-12 md:p-20 rounded-[4rem] border border-white/5 shadow-3xl text-center">
+                    <h2 class="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none mb-8"><span data-about="cta.title1">The future</span><br><span class="text-white/30" data-about="cta.title2">starts here</span></h2>
+                    <div class="text-lg text-gray-400 max-w-2xl mx-auto mb-12 space-y-6" data-about-paras="cta.paragraphs">
+                        <p>We are a team of thinkers, creators, engineers and innovators driven by one shared ambition: to build something that matters.</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-center gap-5 mb-12">
+                        <a href="/pages/contact.html" class="magnetic-btn transition-link px-12 py-5 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all">Contact Us</a>
+                        <a href="/pages/careers.html" class="magnetic-btn transition-link iphone-glass px-12 py-5 text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-white/5 transition-all border border-white/10">Join the Team</a>
+                    </div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.5em]" style="color:#F26522" data-about="cta.footer">Tech Turf · Ideas to Orbit</p>
+                </div>
             </section>
 
         </div>
@@ -93,7 +218,22 @@
     <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
 
-    <!-- All old <style> and <script> content is gone. -->
+    <style>
+        /* Company journey timeline */
+        .tt-journey { position: relative; list-style: none; padding: 0 0 0 2.5rem; margin: 0; }
+        .tt-journey::before { content: ''; position: absolute; left: 0.7rem; top: 0.5rem; bottom: 0.5rem; width: 2px;
+            background: linear-gradient(to bottom, #F26522, rgba(255,255,255,0.08)); }
+        .tt-journey li { position: relative; margin-bottom: 2rem; }
+        .tt-journey li:last-child { margin-bottom: 0; }
+        .tt-journey li::before { content: ''; position: absolute; left: -2.2rem; top: 2.4rem; width: 1rem; height: 1rem;
+            border-radius: 9999px; background: #0b0b0b; border: 3px solid #F26522; box-shadow: 0 0 0 6px rgba(242,101,34,0.15); }
+        .tt-avatar-initials { width: 8rem; height: 8rem; border-radius: 2.5rem; display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, rgba(242,101,34,0.35), rgba(255,255,255,0.05));
+            border: 1px solid rgba(255,255,255,0.1); margin: 0 auto 2rem; }
+        .tt-avatar-initials.tt-avatar-sm { width: 7rem; height: 7rem; border-radius: 2.25rem; font-size: 2rem; margin-bottom: 1.75rem; }
+    </style>
+
+    <script src="/src/js/pages/about-content.js"></script>
 
 </body>
 

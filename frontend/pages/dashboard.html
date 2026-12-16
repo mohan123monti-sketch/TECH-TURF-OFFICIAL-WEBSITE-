@@ -2,13 +2,32 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Mission Dashboard</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Dashboard | Tech Turf</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Dashboard | Tech Turf">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Dashboard | Tech Turf">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
     <style>
         .iphone-glass {
             background: rgba(255, 255, 255, 0.03);
@@ -128,8 +147,8 @@
     <div id="footer-container"></div>
 
     <script type="module">
-        import { getProfile } from './js/auth.js';
-        import { getMyOrders } from './js/orders.js';
+        import { getProfile } from '/src/js/core/auth.js';
+        import { getMyOrders } from '/src/js/features/orders.js';
 
         async function initDashboard() {
             try {
@@ -179,7 +198,7 @@
                                 <i data-lucide="box" class="text-white/40 w-5 h-5"></i>
                             </div>
                             <div>
-                                <h4 class="text-white font-bold tracking-widest uppercase text-sm">Order #${order._id.slice(-6)}</h4>
+                                <h4 class="text-white font-bold tracking-widest uppercase text-sm">Order ${order.orderCode || '#' + order._id.slice(-6)}</h4>
                                 <p class="text-[9px] text-white/30 font-black uppercase tracking-widest">${new Date(order.createdAt).toLocaleDateString()}</p>
                             </div>
                         </div>

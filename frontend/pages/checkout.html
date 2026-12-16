@@ -2,19 +2,40 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Secure Checkout</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Checkout | Tech Turf</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Checkout | Tech Turf">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Checkout | Tech Turf">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Styles & Scripts -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/src/css/pages/shop-styles.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/src/css/pages/checkout-mobile.css">
     <script src="/src/js/features/shop-logic.js" defer></script>
-    <script src="/src/js/core/layout.js" defer></script>
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
 </head>
 
 <body data-page="Shop" class="shop-branding">
@@ -22,7 +43,7 @@
     <!-- Header -->
     <div id="header-container"></div>
 
-    <main class="relative z-10 py-32 px-4 shadow-inner">
+    <main id="checkout-main" class="relative z-10 py-32 px-4 shadow-inner">
         <div class="shop-container">
             <header class="mb-20">
                 <h1 class="text-6xl font-black uppercase text-white tracking-tighter">Secure <span
@@ -35,13 +56,13 @@
 
                 <!-- Billing & Shipping Details -->
                 <div class="lg:col-span-8 space-y-8">
-                    <div class="bg-white/5 border border-white/5 p-10 rounded-[40px] reveal-hidden">
-                        <div class="flex items-center gap-4 mb-10 border-b border-white/5 pb-6">
+                    <div class="tt-co-card bg-white/5 border border-white/5 p-10 rounded-[40px] reveal-hidden">
+                        <div class="tt-co-card-head flex items-center gap-4 mb-10 border-b border-white/5 pb-6">
                             <i data-lucide="truck" class="text-[#d2670e]"></i>
                             <h2 class="text-2xl font-black uppercase text-white">Shipping Details</h2>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="tt-co-fields grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div class="md:col-span-2 space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Saved
                                     Addresses</label>
@@ -53,46 +74,46 @@
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">First
                                     Name</label>
-                                <input type="text" id="first-name" required
+                                <input type="text" id="first-name" required autocomplete="given-name"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Last
                                     Name</label>
-                                <input type="text" id="last-name" required
+                                <input type="text" id="last-name" required autocomplete="family-name"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="md:col-span-2 space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Shipping
                                     Address</label>
-                                <input type="text" id="address" required
+                                <input type="text" id="address" required autocomplete="street-address"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label
                                     class="text-[10px] text-gray-500 font-black uppercase tracking-widest">City</label>
-                                <input type="text" id="city" required
+                                <input type="text" id="city" required autocomplete="address-level2"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">State</label>
-                                <input type="text" id="state"
+                                <input type="text" id="state" autocomplete="address-level1"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Postal
                                     Code</label>
-                                <input type="text" id="zip" required
+                                <input type="text" id="zip" required autocomplete="postal-code" inputmode="numeric"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Phone</label>
-                                <input type="text" id="phone"
+                                <input type="tel" id="phone" autocomplete="tel"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
                                 <label class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Company</label>
-                                <input type="text" id="company"
+                                <input type="text" id="company" autocomplete="organization"
                                     class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-[#d2670e] outline-none transition-all">
                             </div>
                             <div class="space-y-4">
@@ -126,14 +147,14 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/5 border border-white/5 p-10 rounded-[40px] reveal-hidden">
-                        <div class="flex items-center gap-4 mb-10 border-b border-white/5 pb-6">
+                    <div class="tt-co-card bg-white/5 border border-white/5 p-10 rounded-[40px] reveal-hidden">
+                        <div class="tt-co-card-head flex items-center gap-4 mb-10 border-b border-white/5 pb-6">
                             <i data-lucide="credit-card" class="text-[#d2670e]"></i>
                             <h2 class="text-2xl font-black uppercase text-white">Payment Method</h2>
                         </div>
 
                         <div
-                            class="p-8 border-2 border-[#d2670e] rounded-[30px] bg-orange-500/5 flex items-center justify-between">
+                            class="tt-co-pay p-8 border-2 border-[#d2670e] rounded-[30px] bg-orange-500/5 flex items-center justify-between">
                             <div class="flex items-center gap-6">
                                 <div class="w-12 h-12 bg-orange-500/10 rounded-full flex items-center justify-center">
                                     <i data-lucide="hand-coins" class="text-[#d2670e]"></i>
@@ -153,7 +174,7 @@
 
                 <!-- Summary Panel -->
                 <div class="lg:col-span-4">
-                    <div class="bg-white/5 border border-white/10 p-10 rounded-[40px] sticky top-32 shadow-2xl">
+                    <div class="tt-co-card tt-co-summary bg-white/5 border border-white/10 p-10 rounded-[40px] sticky top-32 shadow-2xl">
                         <h2 class="text-2xl font-black uppercase text-white mb-8">Order Summary</h2>
 
                         <div id="order-items-list"
@@ -188,13 +209,22 @@
                         </div>
 
                         <button id="place-order-btn" type="submit"
-                            class="cta-btn magnetic-btn w-full justify-center">Authorize Checkout</button>
+                            class="cta-btn magnetic-btn w-full justify-center">Place Order</button>
                     </div>
                 </div>
 
             </form>
         </div>
     </main>
+
+    <!-- Phone: total + Place Order pinned to the bottom of the screen -->
+    <div class="tt-checkout-bar" aria-label="Order total">
+        <div class="tt-checkout-bar-total">
+            <span>Total</span>
+            <strong id="checkout-bar-total">INR 0.00</strong>
+        </div>
+        <button type="submit" form="checkout-form" id="checkout-bar-btn">Place Order</button>
+    </div>
 
     <!-- Success Modal -->
     <div id="success-modal"
@@ -433,9 +463,27 @@
                     window.showMessage('error', err.message || 'Order processing failed');
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = 'Authorize Checkout';
+                    btn.textContent = 'Place Order';
                 }
             });
+
+            // Phone bottom bar mirrors the summary total and the Place Order button.
+            (function syncCheckoutBar() {
+                const total = document.getElementById('summary-total');
+                const mainBtn = document.getElementById('place-order-btn');
+                const barTotal = document.getElementById('checkout-bar-total');
+                const barBtn = document.getElementById('checkout-bar-btn');
+                if (!total || !mainBtn || !barTotal || !barBtn) return;
+                document.body.classList.add('tt-has-checkout-bar');
+                const sync = () => {
+                    barTotal.textContent = total.textContent;
+                    barBtn.disabled = mainBtn.disabled;
+                    barBtn.textContent = mainBtn.disabled ? 'Processing...' : 'Place Order';
+                };
+                new MutationObserver(sync).observe(total, { childList: true, characterData: true, subtree: true });
+                new MutationObserver(sync).observe(mainBtn, { attributes: true, attributeFilter: ['disabled'] });
+                sync();
+            })();
 
             initSummary();
             loadAddresses();

@@ -18,9 +18,26 @@ const resolveLocalUploadPath = (value) => {
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
+import { isPrivileged, isStaff, isBlockedStatus, checkUserChange } from '../config/roles.js';
+
+// Where each role lands in the admin panel after signing in (null = not staff).
+const ADMIN_HOME = {
+    superadmin: '/admin/dashboard.html',
+    admin: '/admin/dashboard.html',
+    content_manager: '/admin/projects.html',
+    product_manager: '/admin/products.html',
+    support_agent: '/admin/support.html'
+};
+const SUSPENDED_MESSAGE = 'This account has been suspended. Please contact Tech Turf.';
 import { requestOTP, verifyOTP } from '../services/otpService.js';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
+import { JWT_SECRET } from '../config/security.js';
+import { isValidEmail, passwordProblem } from '../utils/validate.js';
+
+// After this many wrong passwords in a row an account is locked for LOCK_MINUTES.
+const LOCK_AFTER = 5;
+const LOCK_MINUTES = 15;
 dotenv.config();
 
 export const getGoogleConfig = (req, res) => {
@@ -28,7 +45,6 @@ export const getGoogleConfig = (req, res) => {
 };
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-const JWT_SECRET = process.env.JWT_SECRET || 'secret';
 
 const buildSafeName = (name, email) => {
     const cleanName = (name || '').trim();
@@ -71,6 +87,9 @@ const selectUserCompare = async (db, userId) => {
     return db.get('SELECT * FROM user_compares WHERE user_id = ?', [userId]);
 };
 
+// Remember when each person last signed in (shown on the admin Users page). Never blocks sign-in.
+const recordSignIn = (db, id) => db.run('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?', [id]).catch(() => {});
+
 const generateToken = (id, role) => {
     return jwt.sign({ id, role }, JWT_SECRET, { expiresIn: '7d' });
 };
@@ -78,13 +97,23 @@ const generateToken = (id, role) => {
 // @desc    Register user
 // @route   POST /api/auth/register
 export const registerUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const { password } = req.body || {};
+    // The sign-up forms (pages/register.html, src/js/core/auth.js) send the Name field as
+    // "username"; accept either so the person's name is saved instead of their email.
+    const name = [req.body.name, req.body.username, req.body.fullName]
+        .find(v => typeof v === 'string' && v.trim());
     const db = req.db;
     const safeName = buildSafeName(name, email);
     const safeUsername = buildSafeName(name, email).toLowerCase().replace(/\s+/g, '.');
 
+    if (!isValidEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address.' });
+    const weak = passwordProblem(password);
+    if (weak) return res.status(400).json({ message: weak });
+    if (name && name.length > 100) return res.status(400).json({ message: 'Name is too long.' });
+
     try {
-        const userExists = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+        const userExists = await db.get('SELECT id FROM users WHERE lower(email) = lower(?)', [email]);
         if (userExists) return res.status(400).json({ message: 'User already exists' });
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -117,13 +146,34 @@ export const loginUser = async (req, res) => {
 
     try {
         const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
-        if (!user) {
-            return res.status(401).json({ message: 'Login failed: Account not found' });
+        // Same message whether the email or the password is wrong, so the login form
+        // can't be used to find out which emails have accounts.
+        const invalid = () => res.status(401).json({ message: 'Login failed: incorrect email or password.' });
+        if (!user || !user.password) return invalid();
+
+        if (user.locked_until && new Date(user.locked_until) > new Date()) {
+            const minutes = Math.max(1, Math.ceil((new Date(user.locked_until) - new Date()) / 60000));
+            return res.status(429).json({ message: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}, or reset your password.` });
         }
-        
-        const isMatch = await bcrypt.compare(password, user.password);
+
+        const isMatch = await bcrypt.compare(String(password || ''), user.password);
         if (!isMatch) {
-            return res.status(401).json({ message: 'Login failed: Incorrect access key' });
+            const failed = (user.failed_logins || 0) + 1;
+            if (failed >= LOCK_AFTER) {
+                const until = new Date(Date.now() + LOCK_MINUTES * 60000).toISOString();
+                await db.run('UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?', [until, user.id]);
+                console.warn(`[security] account ${user.id} locked for ${LOCK_MINUTES} minutes after ${failed} wrong passwords`);
+            } else {
+                await db.run('UPDATE users SET failed_logins = ? WHERE id = ?', [failed, user.id]);
+            }
+            return invalid();
+        }
+        if (user.failed_logins || user.locked_until) {
+            await db.run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [user.id]);
+        }
+
+        if (isBlockedStatus(user.account_status)) {
+            return res.status(403).json({ message: SUSPENDED_MESSAGE });
         }
 
         // Check if 2FA is enabled
@@ -141,8 +191,11 @@ export const loginUser = async (req, res) => {
             name: user.name, 
             email: user.email, 
             role: user.role,
-            isAdmin: ['admin', 'superadmin'].includes(user.role)
+            isAdmin: isPrivileged(user.role),
+            isStaff: isStaff(user.role),
+            adminHome: ADMIN_HOME[user.role] || null
         };
+        await recordSignIn(db, user.id);
         res.json({
             ...userData,
             user: userData,
@@ -160,12 +213,18 @@ export const googleLogin = async (req, res) => {
     const { token } = req.body;
     const db = req.db;
 
+    // Without a client ID, verifyIdToken would accept a Google token issued to any app.
+    if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ message: 'Google sign-in is not set up on this server.' });
+    if (typeof token !== 'string' || !token) return res.status(400).json({ message: 'Missing Google token.' });
+
     try {
         const ticket = await client.verifyIdToken({
             idToken: token,
             audience: process.env.GOOGLE_CLIENT_ID
         });
-        const { sub: google_id, email, name, picture } = ticket.getPayload();
+        const { sub: google_id, email, name, picture, email_verified } = ticket.getPayload();
+        // Only trust the email (and link it to an existing account) when Google has verified it.
+        if (!email || email_verified === false) return res.status(400).json({ message: 'Your Google email address is not verified.' });
         const safeName = buildSafeName(name, email);
         const safeUsername = buildSafeName(name, email).toLowerCase().replace(/\s+/g, '.');
 
@@ -183,6 +242,10 @@ export const googleLogin = async (req, res) => {
             user.google_id = google_id;
         }
 
+        if (isBlockedStatus(user.account_status)) {
+            return res.status(403).json({ message: SUSPENDED_MESSAGE });
+        }
+
         // Google login also respects 2-Step
         if (user.two_factor_enabled) {
             await requestOTP(db, email, 'Google Login Verification');
@@ -198,8 +261,11 @@ export const googleLogin = async (req, res) => {
             name: user.name, 
             email: user.email, 
             role: user.role,
-            isAdmin: ['admin', 'superadmin'].includes(user.role)
+            isAdmin: isPrivileged(user.role),
+            isStaff: isStaff(user.role),
+            adminHome: ADMIN_HOME[user.role] || null
         };
+        await recordSignIn(db, user.id);
         res.json({
             ...userData,
             user: userData,
@@ -207,7 +273,8 @@ export const googleLogin = async (req, res) => {
             token: generateToken(user.id, user.role)
         });
     } catch (error) {
-        res.status(500).json({ message: 'Google Auth Error: ' + error.message });
+        console.error('Google sign-in failed:', error.message);
+        res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
     }
 };
 
@@ -219,7 +286,10 @@ export const verifyTwoStep = async (req, res) => {
 
     try {
         const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
-        if (!user) return res.status(404).json({ message: 'User not found' });
+        if (!user) return res.status(400).json({ message: 'Invalid or expired code' });
+        if (isBlockedStatus(user.account_status)) {
+            return res.status(403).json({ message: SUSPENDED_MESSAGE });
+        }
 
         if (backupCode) {
             const codes = (user.backup_codes || "").split(',');
@@ -240,8 +310,11 @@ export const verifyTwoStep = async (req, res) => {
             name: user.name, 
             email: user.email, 
             role: user.role,
-            isAdmin: ['admin', 'superadmin'].includes(user.role)
+            isAdmin: isPrivileged(user.role),
+            isStaff: isStaff(user.role),
+            adminHome: ADMIN_HOME[user.role] || null
         };
+        await recordSignIn(db, user.id);
         res.json({
             ...userData,
             user: userData,
@@ -260,11 +333,19 @@ export const forgotPassword = async (req, res) => {
     const db = req.db;
 
     try {
-        const user = await db.get('SELECT id FROM users WHERE email = ?', [email]);
-        if (!user) return res.status(404).json({ message: 'No account found with this email.' });
-
-        await requestOTP(db, email, 'Password Reset');
-        res.json({ success: true, message: 'Password reset OTP sent to email.' });
+        // Same answer either way, so this form can't be used to find out who has an account.
+        const generic = { success: true, message: 'If an account exists for this email, a reset code has been sent to it.' };
+        if (!isValidEmail(email)) return res.json(generic);
+        const user = await db.get('SELECT id, email FROM users WHERE lower(email) = lower(?)', [String(email).trim()]);
+        if (user) {
+            try {
+                await requestOTP(db, user.email, 'Password Reset');
+            } catch (mailError) {
+                // Don't turn a mail outage into a different answer: that would reveal the account exists.
+                console.error('Password reset email failed:', mailError.message);
+            }
+        }
+        res.json(generic);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -277,11 +358,20 @@ export const resetPassword = async (req, res) => {
     const db = req.db;
 
     try {
-        const verification = await verifyOTP(db, email, otp);
+        const weak = passwordProblem(newPassword);
+        if (weak) return res.status(400).json({ message: weak });
+        if (!isValidEmail(email) || !/^\d{6}$/.test(String(otp ?? '').trim())) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
+        }
+        // The code was stored under the account's own email spelling (see forgotPassword),
+        // so look the account up case-insensitively and verify against that.
+        const user = await db.get('SELECT id, email FROM users WHERE lower(email) = lower(?)', [String(email).trim()]);
+        if (!user) return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
+        const verification = await verifyOTP(db, user.email, String(otp).trim());
         if (!verification.success) return res.status(400).json(verification);
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
-        await db.run('UPDATE users SET password = ? WHERE email = ?', [hashedPassword, email]);
+        await db.run('UPDATE users SET password = ?, failed_logins = 0, locked_until = NULL WHERE id = ?', [hashedPassword, user.id]);
 
         res.json({ success: true, message: 'Password reset successful. You can now login.' });
     } catch (error) {
@@ -401,6 +491,7 @@ export const updateUserProfile = async (req, res) => {
             companyName,
             password,
             confirmPassword,
+            currentPassword,
             addressLine1,
             addressLine2,
             city,
@@ -427,6 +518,13 @@ export const updateUserProfile = async (req, res) => {
         }
 
         if (password) {
+            const weak = passwordProblem(password);
+            if (weak) return res.status(400).json({ message: weak });
+            // A stolen session alone must not be enough to take over the account.
+            const current = await db.get('SELECT password FROM users WHERE id = ?', [req.user.id]);
+            if (current?.password && !(await bcrypt.compare(String(currentPassword || ''), current.password))) {
+                return res.status(400).json({ message: 'Your current password is incorrect.' });
+            }
             const hashedPassword = await bcrypt.hash(password, 10);
             await db.run(
                 'UPDATE users SET name = ?, username = ?, avatar = COALESCE(?, avatar), bio = COALESCE(?, bio), phone = ?, company_name = ?, password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
@@ -808,14 +906,12 @@ export const getAllUsers = async (req, res) => {
 export const deleteUser = async (req, res) => {
     const db = req.db;
     try {
-        if (parseInt(req.params.id) === req.user.id) {
-            return res.status(400).json({ message: 'You cannot delete your own admin account.' });
-        }
-
-        const user = await db.get('SELECT id, avatar FROM users WHERE id = ?', [req.params.id]);
+        const user = await db.get('SELECT id, avatar, role, account_status FROM users WHERE id = ?', [req.params.id]);
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
+        const denied = await checkUserChange(db, req.user, user, { deleting: true });
+        if (denied) return res.status(403).json({ message: denied });
 
         if (isLocalUploadUrl(user.avatar)) {
             const filePath = resolveLocalUploadPath(user.avatar);
@@ -848,13 +944,12 @@ export const deleteUser = async (req, res) => {
 export const updateUserRole = async (req, res) => {
     const db = req.db;
     const { role } = req.body;
-    const allowedRoles = ['user', 'admin', 'superadmin', 'product_manager', 'content_manager', 'support_agent'];
-    if (!role || !allowedRoles.includes(role)) {
-        return res.status(400).json({ message: `Invalid role. Must be one of: ${allowedRoles.join(', ')}` });
-    }
+    if (!role) return res.status(400).json({ message: 'A role is required' });
     try {
-        const user = await db.get('SELECT id FROM users WHERE id = ?', [req.params.id]);
+        const user = await db.get('SELECT id, role, account_status FROM users WHERE id = ?', [req.params.id]);
         if (!user) return res.status(404).json({ message: 'User not found' });
+        const denied = await checkUserChange(db, req.user, user, { role });
+        if (denied) return res.status(403).json({ message: denied });
         await db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [role, req.params.id]);
         res.json({ message: 'User role updated successfully', role });
     } catch (error) {

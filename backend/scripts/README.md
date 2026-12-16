@@ -13,7 +13,6 @@ Organized operational scripts for Tech Turf backend.
 ## Test Scripts
 - scripts/tests/test-brand.js
 - scripts/tests/test-login-api.js
-- scripts/tests/test-nexus.js
 
 Run from backend directory:
 - node scripts/db/check-db.js

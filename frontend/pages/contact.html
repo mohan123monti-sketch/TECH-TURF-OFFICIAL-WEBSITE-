@@ -2,18 +2,40 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Contact Us</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Contact Us | Tech Turf</title>
+    <meta name="description" content="Contact Tech Turf in Coimbatore by email, phone or WhatsApp, or send a message about projects, products, services, careers or partnerships.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Contact Us | Tech Turf">
+    <meta property="og:description" content="Contact Tech Turf in Coimbatore by email, phone or WhatsApp, or send a message about projects, products, services, careers or partnerships.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Contact Us | Tech Turf">
+    <meta name="twitter:description" content="Contact Tech Turf in Coimbatore by email, phone or WhatsApp, or send a message about projects, products, services, careers or partnerships.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Our New Centralized Files -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <script src="/src/js/features/site-forms.js" defer></script>
 </head>
 <!-- 
   data-page="Contact" tells layout.js which nav link to highlight.
@@ -30,7 +52,7 @@
 
     <!-- Main Page Content -->
     <main class="relative z-10 py-24 sm:py-32 px-4">
-        <div class="max-w-4xl mx-auto">
+        <div class="max-w-6xl mx-auto">
 
             <!-- Hero Section -->
             <div class="text-center mb-24">
@@ -48,61 +70,100 @@
                 </p>
             </div>
 
+            <!-- Contact details (filled from CONTACT_INFO below) -->
+            <section id="contact-details" class="mb-16" aria-label="Contact details">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="contact-cards"></div>
+            </section>
+
             <!-- Contact Form Section -->
             <section>
                 <div class="tt-fluid-panel iphone-glass p-12 md:p-20 reveal-hidden rounded-[4rem] border border-white/10 shadow-3xl">
-                    <form id="contact-form" class="space-y-12">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <!-- Contact / enquiry form: handled by /src/js/features/site-forms.js -->
+                    <form id="contact-form" data-site-form="contact" data-success-modal="confirmation-modal" class="space-y-8" novalidate>
+                        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div>
-                                <label for="first-name"
-                                    class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-[0.2em]">First
-                                    Identity</label>
-                                <input type="text" id="first-name" name="first-name" required placeholder="GIVEN NAME"
-                                    class="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-white outline-none focus:bg-white/10 focus:border-white/20 transition-all font-medium text-sm placeholder:text-white/10">
+                                <label for="first-name" class="tt-form-label">First name *</label>
+                                <input type="text" id="first-name" name="first-name" required autocomplete="given-name" class="tt-form-input">
                             </div>
                             <div>
-                                <label for="last-name"
-                                    class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-[0.2em]">Last
-                                    Identity</label>
-                                <input type="text" id="last-name" name="last-name" required placeholder="FAMILY NAME"
-                                    class="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-white outline-none focus:bg-white/10 focus:border-white/20 transition-all font-medium text-sm placeholder:text-white/10">
+                                <label for="last-name" class="tt-form-label">Last name</label>
+                                <input type="text" id="last-name" name="last-name" autocomplete="family-name" class="tt-form-input">
                             </div>
                         </div>
 
-                        <div>
-                            <label for="email"
-                                class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-[0.2em]">Electronic
-                                Mail</label>
-                            <input type="email" id="email" name="email" required placeholder="relay@example.com"
-                                class="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-white outline-none focus:bg-white/10 focus:border-white/20 transition-all font-medium text-sm placeholder:text-white/10">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="email" class="tt-form-label">Email *</label>
+                                <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com" class="tt-form-input">
+                            </div>
+                            <div>
+                                <label for="phone" class="tt-form-label">Phone / WhatsApp</label>
+                                <input type="tel" id="phone" name="phone" autocomplete="tel" class="tt-form-input">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label for="enquiry-type" class="tt-form-label">Enquiry type *</label>
+                                <select id="enquiry-type" name="enquiry-type" required data-query-param="type" class="tt-form-input">
+                                    <option value="">Select a topic</option>
+                                    <option value="general">General enquiry</option>
+                                    <option value="project">New project / services</option>
+                                    <option value="product">Product enquiry</option>
+                                    <option value="quinta">Quinta (Aerospace)</option>
+                                    <option value="trend-hive">Trend Hive (Digital Marketing)</option>
+                                    <option value="partnership">Partnership / collaboration</option>
+                                    <option value="internship-careers">Internship / careers</option>
+                                    <option value="support">Support</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="subject" class="tt-form-label">Subject *</label>
+                                <input type="text" id="subject" name="subject" required data-query-param="subject" placeholder="What is this about?" class="tt-form-input">
+                            </div>
                         </div>
 
                         <div>
-                            <label for="subject"
-                                class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-[0.2em]">Deployment
-                                Subject</label>
-                            <input type="text" id="subject" name="subject" required placeholder="NATURE OF INQUIRY"
-                                class="w-full bg-white/5 border border-white/10 rounded-[1.5rem] px-6 py-5 text-white outline-none focus:bg-white/10 focus:border-white/20 transition-all font-medium text-sm placeholder:text-white/10">
+                            <label for="message" class="tt-form-label">Message *</label>
+                            <textarea id="message" name="message" rows="6" required placeholder="How can we help?" class="tt-form-input resize-none"></textarea>
                         </div>
 
-                        <div>
-                            <label for="message"
-                                class="block text-[10px] font-black text-white/30 mb-3 uppercase tracking-[0.2em]">Transmission
-                                Data</label>
-                            <textarea id="message" name="message" rows="6" required
-                                placeholder="ENTER MESSAGE CONTENT..."
-                                class="w-full bg-white/5 border border-white/10 rounded-[2rem] px-6 py-6 text-white outline-none focus:bg-white/10 focus:border-white/20 transition-all font-medium text-sm resize-none placeholder:text-white/10"></textarea>
-                        </div>
-
-                        <div class="pt-8">
+                        <div class="pt-4">
                             <button type="submit" id="submit-button"
                                 class="magnetic-btn w-full bg-white text-black py-6 text-xs font-black uppercase tracking-[0.2em] rounded-[1.5rem] hover:bg-gray-200 transition-all shadow-2xl shadow-white/10 flex items-center justify-center gap-4">
-                                Initiate Transmission
+                                Send Message
                                 <i data-lucide="send" class="w-4 h-4"></i>
                             </button>
                         </div>
                     </form>
                 </div>
+            </section>
+
+            <!-- Location & map -->
+            <section id="location" class="mt-24 scroll-mt-32">
+                <div class="text-center mb-12">
+                    <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-6 reveal-hidden">Find Us</h2>
+                    <p class="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none reveal-hidden">Our<br><span class="text-white/30">location</span></p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+                    <div class="iphone-glass p-10 rounded-[3rem] border border-white/5 reveal-hidden flex flex-col">
+                        <i data-lucide="map-pin" class="w-8 h-8 mb-6" style="color:#F26522"></i>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight mb-4">Tech Turf</h3>
+                        <p class="text-gray-400 leading-relaxed mb-6" id="contact-address"></p>
+                        <p class="text-sm text-gray-400 leading-relaxed mb-8" id="contact-hours"></p>
+                        <a id="contact-directions" href="#" target="_blank" rel="noopener noreferrer" class="tt-chip mt-auto self-start">Get directions <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+                    </div>
+                    <div class="lg:col-span-2 iphone-glass rounded-[3rem] border border-white/5 overflow-hidden reveal-hidden min-h-[360px]" style="transition-delay: 0.1s;">
+                        <iframe id="contact-map" title="Map showing Tech Turf's location" class="w-full h-full min-h-[360px] block" style="border:0;filter:grayscale(0.4) invert(0.92) hue-rotate(180deg);" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Social -->
+            <section class="mt-24 text-center reveal-hidden">
+                <h2 class="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mb-8">Follow Tech Turf</h2>
+                <div id="contact-social" class="flex flex-wrap justify-center gap-3"></div>
             </section>
         </div>
     </main>
@@ -117,9 +178,9 @@
                 <i data-lucide="check-circle" class="w-12 h-12 text-white"></i>
             </div>
             <h3 class="text-4xl font-black text-white mb-4 uppercase tracking-tighter leading-none">
-                Transmission<br>Active</h3>
+                Message<br>Sent</h3>
             <p class="text-gray-400 mb-12 text-sm font-medium leading-relaxed opacity-70">
-                Your data packet has been successfully relayed to the division hub.
+                Thanks for reaching out. Our team will reply to your email soon.
             </p>
             <button id="close-modal" type="button"
                 class="w-full bg-white text-black py-5 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-gray-200 transition-all shadow-2xl shadow-white/10">
@@ -132,112 +193,80 @@
     <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
 
-    <!-- 
-      This is page-specific JavaScript for the contact form modal.
-      NOW CONNECTED TO THE LIVE BACKEND.
-    -->
     <script>
-        window.addEventListener('load', () => {
+        // ---------------------------------------------------------------
+        // Contact details. Email, phone and WhatsApp come from TT_SOCIAL_LINKS
+        // in /src/js/core/layout.js, so they stay the same as the footer.
+        // Set ADDRESS to the full street address when ready; the map and
+        // "Get directions" link use it.
+        // ---------------------------------------------------------------
+        const CONTACT_INFO = {
+            ADDRESS: 'Coimbatore, Tamil Nadu, India',
+            HOURS: ''   // e.g. 'Monday to Saturday, 9:30 AM – 6:30 PM IST' (hidden while empty)
+        };
 
-            /**
-             * Waits for layout.js to be ready
-             */
-            function checkLayoutReady() {
-                if (typeof window.API_BASE_URL !== 'undefined' &&
-                    typeof window.showMessage === 'function') {
+        document.addEventListener('DOMContentLoaded', () => {
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const links = window.TT_SOCIAL_LINKS || [];
+            const href = (id) => (links.find(l => l.id === id) || {}).href || '';
+            const email = href('email'), phone = href('phone'), whatsapp = href('whatsapp');
+            const mapQuery = encodeURIComponent(CONTACT_INFO.ADDRESS);
 
-                    console.log("layout.js loaded. Initializing contact form.");
-                    initializeContactForm();
+            const cards = [
+                { icon: 'mail', title: 'Email', value: email.replace(/^mailto:/, ''), href: email, note: 'Write to us anytime' },
+                { icon: 'phone', title: 'Phone', value: phone.replace(/^tel:/, '').replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3'), href: phone, note: CONTACT_INFO.HOURS || 'Call us during business hours' },
+                { icon: 'message-circle', title: 'WhatsApp', value: whatsapp ? 'Chat with us' : 'Coming soon', href: whatsapp, note: 'Quick questions and updates' },
+                { icon: 'map-pin', title: 'Location', value: CONTACT_INFO.ADDRESS, href: '#location', note: 'See the map below' }
+            ];
 
-                } else {
-                    console.warn("Waiting for layout.js to load...");
-                    setTimeout(checkLayoutReady, 100);
-                }
-            }
+            document.getElementById('contact-cards').innerHTML = cards.map((c, i) => {
+                const external = /^https?:/.test(c.href);
+                const tag = c.href ? 'a' : 'div';
+                const attrs = c.href ? ` href="${esc(c.href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
+                return `
+                <${tag}${attrs} class="iphone-glass p-8 rounded-[2.5rem] border border-white/5 hover-lift block reveal-hidden" style="transition-delay: ${i * 0.08}s;">
+                    <div class="w-12 h-12 rounded-2xl iphone-glass flex items-center justify-center border border-white/10 mb-6">
+                        <i data-lucide="${c.icon}" class="w-5 h-5" style="color:#F26522"></i>
+                    </div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-2">${esc(c.title)}</p>
+                    <p class="text-white font-bold break-words mb-2">${esc(c.value)}</p>
+                    <p class="text-xs text-gray-400 leading-relaxed">${esc(c.note)}</p>
+                </${tag}>`;
+            }).join('');
 
-            function initializeContactForm() {
-                const form = document.getElementById('contact-form');
-                const submitButton = document.getElementById('submit-button');
-                const modal = document.getElementById('confirmation-modal');
-                const modalContent = modal.querySelector('.iphone-glass');
-                const closeModalBtn = document.getElementById('close-modal');
+            document.getElementById('contact-address').textContent = CONTACT_INFO.ADDRESS;
+            const hoursEl = document.getElementById('contact-hours');
+            if (CONTACT_INFO.HOURS) hoursEl.textContent = CONTACT_INFO.HOURS; else hoursEl.remove();
+            document.getElementById('contact-directions').href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+            document.getElementById('contact-map').src = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
 
-                form.addEventListener('submit', async function (e) {
-                    e.preventDefault();
-
-                    // Disable button
-                    submitButton.disabled = true;
-                    submitButton.innerHTML = '<i data-lucide="loader" class="animate-spin w-5 h-5 mx-auto"></i>';
-                    lucide.createIcons();
-
-                    // Collect form data
-                    const formData = {
-                        formType: 'contact',
-                        firstName: document.getElementById('first-name').value,
-                        lastName: document.getElementById('last-name').value,
-                        email: document.getElementById('email').value,
-                        subject: document.getElementById('subject').value,
-                        message: document.getElementById('message').value
-                    };
-
-                    try {
-                        // --- REAL API CALL ---
-                        const response = await fetch(`${window.API_BASE_URL}/forms/submit`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                                // We can add auth token here if user is logged in
-                            },
-                            body: JSON.stringify(formData)
-                        });
-
-                        const data = await response.json();
-
-                        if (response.ok) {
-                            // --- SUCCESS ---
-                            // Show the modal with animation
-                            modal.classList.remove('hidden');
-                            setTimeout(() => {
-                                modalContent.style.transform = 'scale(1)';
-                                modalContent.style.opacity = '1';
-                            }, 10);
-
-                            e.target.reset(); // Clear the form
-                        } else {
-                            throw new Error(data.message || 'Failed to submit form');
-                        }
-
-                    } catch (err) {
-                        console.error('Form submission error:', err);
-                        window.showMessage('error', err.message);
-                    } finally {
-                        // Re-enable button
-                        submitButton.disabled = false;
-                        submitButton.innerHTML = 'Initiate Transmission <i data-lucide="send" class="w-4 h-4"></i>';
-                        lucide.createIcons();
-                    }
-                });
-
-                function closeModal() {
-                    const mc = modal.querySelector('.iphone-glass');
-                    mc.style.transform = 'scale(0.95)';
-                    mc.style.opacity = '0';
-                    setTimeout(() => {
-                        modal.classList.add('hidden');
-                    }, 300);
-                }
-
-                closeModalBtn.addEventListener('click', closeModal);
-                modal.addEventListener('click', function (e) {
-                    if (e.target === modal) {
-                        closeModal();
-                    }
-                });
-            }
-
-            // --- Start the Check ---
-            checkLayoutReady();
+            if (window.ttRenderSocialLinks) window.ttRenderSocialLinks(document.getElementById('contact-social'), 'pill');
+            if (window.lucide) lucide.createIcons();
+            window.dispatchEvent(new Event('scroll'));
         });
+    </script>
+
+    <script>
+        // Confirmation modal. The form itself is submitted by /src/js/features/site-forms.js,
+        // which fires "tt:open" on this modal after a successful submission.
+        (function () {
+            const modal = document.getElementById('confirmation-modal');
+            const content = modal.querySelector('.iphone-glass');
+            function openModal() {
+                modal.classList.remove('hidden');
+                setTimeout(() => { content.style.transform = 'scale(1)'; content.style.opacity = '1'; }, 10);
+                document.getElementById('close-modal').focus();
+            }
+            function closeModal() {
+                content.style.transform = 'scale(0.95)';
+                content.style.opacity = '0';
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+            modal.addEventListener('tt:open', openModal);
+            document.getElementById('close-modal').addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+        })();
     </script>
 </body>
 

@@ -1,0 +1,212 @@
+/* Halo Arch Hero on the Products pages (products.html, shopping.html).
+   components/ui/halo-arch-hero.tsx keeps its own styles; this file only fits it to the
+   Tech Turf theme (navy/black, Inter, orange accents) and the site's floating header. */
+
+.tt-halo-mount {
+  --tt-halo-top: 124px;                                           /* clears the floating site header */
+  --tt-halo-h: min(calc(100svh - var(--tt-halo-top) - 12px), 980px); /* height of the pinned hero */
+  --tt-halo-scroll: 260svh;                                       /* how much scrolling the animation takes */
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  margin-top: var(--tt-halo-top);
+}
+
+/* While the hero script loads, keep the space but don't flash the fallback */
+.tt-halo-mount.is-pending { height: var(--tt-halo-h); min-height: 520px; }
+.tt-halo-mount.is-pending > * { visibility: hidden; }
+
+/* Scroll-controlled: a tall track with the hero pinned below the header while you
+   scroll through it. The scroll position drives the animation; nothing autoplays. */
+.tt-halo-mount.is-live {
+  height: calc(var(--tt-halo-h) + var(--tt-halo-scroll));
+  padding: 0 clamp(8px, 1.5vw, 20px);
+}
+.tt-halo-stage {
+  position: sticky;
+  top: var(--tt-halo-top);
+  height: var(--tt-halo-h);
+  min-height: 520px;
+}
+
+@media (max-width: 1179px) {
+  .tt-halo-mount { --tt-halo-top: 76px; }
+}
+@media (max-width: 640px) {
+  .tt-halo-mount {
+    /* tall phones: cap the height so the arc isn't lost in empty space */
+    --tt-halo-h: min(calc(100svh - var(--tt-halo-top) - 10px), 660px);
+    --tt-halo-scroll: 200svh;
+  }
+  .tt-halo-mount.is-live { padding: 0 6px; }
+}
+
+/* ---- Theme: the site's own page-hero look ----
+   No panel or fill of its own: the page background, glow and 3D layer show through.
+   The component's built-in wordmark, loading count, mini nav and headline strip are
+   replaced by the site's chip / title / tagline and the picked-product details. */
+.tt-halo.hah-root {
+  --color-background: transparent;
+  --color-foreground: #ffffff;
+  background: transparent;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.tt-halo .hah-mark,
+.tt-halo .hah-count,
+.tt-halo .hah-nav,
+.tt-halo .hah-bar { display: none !important; }
+
+/* Let the arc run edge to edge and fade out at the bottom instead of a hard cut */
+.tt-halo .hah-scene {
+  clip-path: none !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 78%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 78%, transparent 100%);
+}
+
+/* Heading — same chip / heavy uppercase title / orange tagline as the other pages */
+.tt-halo-heading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: clamp(4px, 2vh, 20px);
+  text-align: center;
+  pointer-events: none;
+}
+.tt-halo-title {
+  margin: 14px 0 0;
+  font-weight: 900;
+  font-size: clamp(2rem, 5.4vw, 4.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.tt-halo-tagline {
+  margin: 14px 0 0;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: #F26522;
+}
+
+/* Picked product: centred just below the card at the top of the arc */
+.tt-halo-pick {
+  position: absolute;
+  left: var(--hah-pick-x, 50%);
+  top: calc(var(--hah-pick-y, 60%) + 26px);
+  text-shadow: 0 2px 18px rgba(5, 8, 15, 0.95), 0 0 2px rgba(5, 8, 15, 0.8);
+  width: min(420px, 86%);
+  transform: translateX(-50%);
+  text-align: center;
+  opacity: var(--hah-pick-on, 0);
+  pointer-events: none;
+}
+.tt-halo-pick-in { animation: tt-halo-pick-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes tt-halo-pick-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.tt-halo-pick-meta {
+  display: inline-flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #fb923c;
+}
+.tt-halo-pick-meta span:last-child { color: rgba(255, 255, 255, 0.45); }
+.tt-halo-pick-name {
+  margin: 10px 0 0;
+  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #fff;
+}
+.tt-halo-pick-price {
+  margin: 6px 0 0;
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  font-weight: 800;
+  color: #ff7a2e;
+}
+.tt-halo-pick-desc {
+  margin: 8px auto 0;
+  max-width: 34ch;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Scroll hint at the bottom */
+.tt-halo-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.45);
+  opacity: var(--hah-pick-on, 0);
+  pointer-events: none;
+}
+.tt-halo-mouse {
+  position: relative;
+  width: 16px;
+  height: 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 9px;
+}
+.tt-halo-mouse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 2px;
+  height: 5px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #fb923c;
+  animation: tt-halo-wheel 1.6s ease-in-out infinite;
+}
+@keyframes tt-halo-wheel {
+  0% { opacity: 0; transform: translateY(-2px); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+
+@media (max-width: 640px) {
+  .tt-halo-pick-desc { font-size: 0.8125rem; }
+  .tt-halo-tagline { font-size: 9px; letter-spacing: 0.22em; }
+  .tt-halo-hint { bottom: 8px; }
+}
+/* Desktop: the hint sits in the bottom-left corner, clear of the centred details */
+@media (min-width: 641px) {
+  .tt-halo-hint { left: clamp(20px, 3vw, 40px); bottom: 20px; transform: none; }
+}
+
+/* Short screens: name and price only, so the details never run into the hint */
+@media (max-height: 820px) and (min-width: 641px) {
+  .tt-halo-pick-desc { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-halo-pick-in, .tt-halo-mouse::after { animation: none; }
+}
+
+/* Shop page: the floating Wishlist/Cart bar steps aside while the hero is pinned */
+.shop-floating-controls { transition: opacity .25s ease, visibility .25s ease; }
+body.tt-halo-bar-in-view .shop-floating-controls {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none;
+}

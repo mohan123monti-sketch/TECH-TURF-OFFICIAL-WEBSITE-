@@ -4,6 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+dotenv.config(); // this module reads DATABASE_URL as it loads, before server.js calls dotenv
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +25,9 @@ function getDatabasePath() {
         }
         return tmpDbPath;
     }
+    // DATABASE_URL may point to another SQLite file (relative to backend/), e.g. for tests.
+    const custom = (process.env.DATABASE_URL || '').trim();
+    if (custom && !custom.includes('://')) return path.resolve(__dirname, '..', custom);
     return path.resolve(__dirname, '../database/database.sqlite');
 }
 
@@ -361,16 +366,6 @@ export async function initDatabase() {
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
-        CREATE TABLE IF NOT EXISTS ai_chats (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            message TEXT NOT NULL,
-            response TEXT NOT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-
         CREATE TABLE IF NOT EXISTS otp_codes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL,
@@ -599,6 +594,10 @@ export async function initDatabase() {
     try { await db.run('ALTER TABLE users ADD COLUMN company_name TEXT'); } catch (e) { }
     try { await db.run('ALTER TABLE users ADD COLUMN two_factor_enabled BOOLEAN DEFAULT 0'); } catch (e) { }
     try { await db.run('ALTER TABLE users ADD COLUMN backup_codes TEXT'); } catch (e) { }
+    // Security: lock an account for a while after repeated wrong passwords, and cap guesses per emailed code.
+    try { await db.run('ALTER TABLE users ADD COLUMN failed_logins INTEGER DEFAULT 0'); } catch (e) { }
+    try { await db.run('ALTER TABLE users ADD COLUMN locked_until TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE otp_codes ADD COLUMN attempts INTEGER DEFAULT 0'); } catch (e) { }
     try { await db.run('ALTER TABLE user_addresses ADD COLUMN addressLine2 TEXT'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN itemsPrice REAL DEFAULT 0'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN taxPrice REAL DEFAULT 0'); } catch (e) { }
@@ -608,6 +607,29 @@ export async function initDatabase() {
     try { await db.run('ALTER TABLE orders ADD COLUMN deliverySlot TEXT'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN orderNotes TEXT'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN giftMessage TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE orders ADD COLUMN cancelReason TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE orders ADD COLUMN cancelledAt DATETIME'); } catch (e) { }
+    try { await db.run('ALTER TABLE orders ADD COLUMN cancelledBy INTEGER'); } catch (e) { }
+    // Customer-facing order IDs: TT-ORD-0001, TT-ORD-0002, ... (same style as the CRM's TT-CLI-0001).
+    try { await db.run('ALTER TABLE orders ADD COLUMN orderCode TEXT'); } catch (e) { }
+    try { await db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_code ON orders(orderCode)'); } catch (e) { }
+    try {
+        // Give existing orders an ID, oldest first, continuing after the highest one already used.
+        const missing = await db.all("SELECT id FROM orders WHERE orderCode IS NULL OR orderCode = '' ORDER BY id");
+        if (missing.length) {
+            const top = await db.get("SELECT COALESCE(MAX(CAST(substr(orderCode, 8) AS INTEGER)), 0) AS n FROM orders WHERE orderCode LIKE 'TT-ORD-%'");
+            let next = Number(top?.n || 0);
+            await db.exec('BEGIN');
+            for (const row of missing) {
+                next += 1;
+                await db.run('UPDATE orders SET orderCode = ? WHERE id = ?', ['TT-ORD-' + String(next).padStart(4, '0'), row.id]);
+            }
+            await db.exec('COMMIT');
+        }
+    } catch (e) {
+        try { await db.exec('ROLLBACK'); } catch { }
+        console.warn('Could not assign order IDs:', e.message);
+    }
     try { await db.run("CREATE TABLE IF NOT EXISTS user_carts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE NOT NULL, cart TEXT DEFAULT '[]', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"); } catch (e) { }
     try { await db.run("CREATE TABLE IF NOT EXISTS user_wishlists (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE NOT NULL, items TEXT DEFAULT '[]', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"); } catch (e) { }
     try { await db.run("CREATE TABLE IF NOT EXISTS user_compares (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE NOT NULL, items TEXT DEFAULT '[]', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"); } catch (e) { }
@@ -618,10 +640,28 @@ export async function initDatabase() {
     try { await db.run("UPDATE products SET image_url = REPLACE(image_url, '\\\\', '/') WHERE image_url LIKE '%\\\\%'"); } catch (e) { }
     try { await db.run("CREATE TABLE IF NOT EXISTS translations (id INTEGER PRIMARY KEY AUTOINCREMENT, language_code TEXT UNIQUE NOT NULL, translations TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)"); } catch (e) { }
     
+    // Website content managed from the admin panel: projects, internship programmes, job openings.
+    // Each row keeps its fields as JSON in `data`; see config/site-collections.js for the fields.
+    try { await db.run("CREATE TABLE IF NOT EXISTS site_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, collection TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'published', sort_order INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(collection, slug))"); } catch (e) { }
+    // The Unify AI assistant was removed: drop its chat history table and its project entry.
+    try { await db.run('DROP TABLE IF EXISTS ai_chats'); } catch (e) { }
+    try { await db.run("DELETE FROM site_entries WHERE collection = 'projects' AND slug = 'unify-ai'"); } catch (e) { }
+    // Form submissions: keep the form type, sender and each answer separately so the admin inbox can filter them.
+    try { await db.run('ALTER TABLE tickets ADD COLUMN form_type TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE tickets ADD COLUMN name TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE tickets ADD COLUMN phone TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE tickets ADD COLUMN details TEXT'); } catch (e) { }
+    try { await db.run('ALTER TABLE tickets ADD COLUMN notes TEXT'); } catch (e) { }
+    // Internship approvals: when the offer letter was emailed, and its details (JSON).
+    try { await db.run('ALTER TABLE tickets ADD COLUMN offer_sent_at DATETIME'); } catch (e) { }
+    try { await db.run('ALTER TABLE tickets ADD COLUMN offer_details TEXT'); } catch (e) { }
+
     // Enhanced Products Management Tables
     try { await db.run("ALTER TABLE products ADD COLUMN status TEXT DEFAULT 'active'"); } catch (e) { }
     try { await db.run("ALTER TABLE products ADD COLUMN branch TEXT"); } catch (e) { }
-    try { await db.run("ALTER TABLE products ADD COLUMN sku TEXT UNIQUE"); } catch (e) { }
+    // SQLite cannot add a UNIQUE column, so add the column and then a unique index on it.
+    try { await db.run("ALTER TABLE products ADD COLUMN sku TEXT"); } catch (e) { }
+    try { await db.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_products_sku ON products(sku)"); } catch (e) { }
     try { await db.run("ALTER TABLE products ADD COLUMN weight REAL"); } catch (e) { }
     try { await db.run("ALTER TABLE products ADD COLUMN dimensions TEXT"); } catch (e) { }
     try { await db.run("ALTER TABLE products ADD COLUMN tags TEXT"); } catch (e) { }
@@ -689,15 +729,25 @@ export async function initDatabase() {
     // Purchase Order Items
     try { await db.run("CREATE TABLE IF NOT EXISTS purchase_order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, purchase_order_id INTEGER NOT NULL, product_id INTEGER, quantity INTEGER NOT NULL, unit_price REAL NOT NULL, total_price REAL NOT NULL, received_quantity INTEGER DEFAULT 0, FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders(id) ON DELETE CASCADE, FOREIGN KEY (product_id) REFERENCES products(id))"); } catch (e) { }
 
-    // Seed default admin if no users exist
+    // First super-admin: created only from ADMIN_EMAIL / ADMIN_PASSWORD (never a built-in password).
+    // On Vercel the database starts empty on each cold start, so set these in the project's
+    // environment variables. Locally, run: npm run script:admin:reset (see scripts/admin/reset-admin.js).
     const userCount = await db.get('SELECT COUNT(*) as count FROM users');
     if (userCount.count === 0) {
-        const adminPassword = await (import('bcryptjs')).then(m => m.default.hash('admin123', 10));
-        await db.run(
-            'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-            ['Admin User', 'admin@techturf.com', adminPassword, 'admin']
-        );
-        console.log('Default admin seeded: admin@techturf.com / admin123');
+        const seedEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+        const seedPassword = String(process.env.ADMIN_PASSWORD || '');
+        const weak = seedPassword.length < 12 || /^(admin|password)\d*$/i.test(seedPassword);
+        if (seedEmail && seedPassword && !weak) {
+            const hashed = await (import('bcryptjs')).then(m => m.default.hash(seedPassword, 10));
+            await db.run(
+                'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+                ['Super Admin', seedEmail, hashed, 'superadmin']
+            );
+            console.log(`Super-admin account created for ${seedEmail} from ADMIN_EMAIL / ADMIN_PASSWORD.`);
+        } else {
+            console.warn('[security] No users exist and no admin was created. Set ADMIN_EMAIL and a strong ' +
+                'ADMIN_PASSWORD (12+ characters) to create the first super-admin.');
+        }
     }
 
     console.log('Database initialized successfully.');

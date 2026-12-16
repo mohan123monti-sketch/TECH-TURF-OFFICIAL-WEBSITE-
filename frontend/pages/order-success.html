@@ -2,19 +2,39 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Order Confirmed</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Order Confirmed | Tech Turf</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Order Confirmed | Tech Turf">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Order Confirmed | Tech Turf">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Styles & Scripts -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="/src/css/pages/shop-styles.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
     <script src="/src/js/features/shop-logic.js" defer></script>
-    <script src="/src/js/core/layout.js" defer></script>
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
 </head>
 
 <body data-page="Shop" class="shop-branding">
@@ -186,7 +206,7 @@
 
         function renderOrderDetails(order) {
             // Order ID
-            document.getElementById('order-id').textContent = order._id?.substring(0, 12) || 'N/A';
+            document.getElementById('order-id').textContent = order.orderCode || order._id?.substring(0, 12) || 'N/A';
 
             // Order Date
             const date = new Date(order.createdAt);

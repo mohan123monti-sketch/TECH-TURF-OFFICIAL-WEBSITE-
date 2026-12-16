@@ -30,11 +30,5 @@ export default {
       args: 'run dev -- --port 3300',
       cwd: '../CALANDER'
     },
-    {
-      name: 'Nexus-AI',
-      script: 'npx',
-      args: 'http-server ./ -p 3400 --cors',
-      cwd: '../nexus-ai-website'
-    },
   ]
 };

@@ -16,7 +16,7 @@ const SocialLogin = {
 
     async init() {
         await this.addSocialButtons();
-        this.handleSocialCallback(); // for legacy or facebook redirects
+        this.handleSocialCallback(); // for legacy social-login redirects
     },
 
     async fetchGoogleConfig() {
@@ -178,9 +178,7 @@ const SocialLogin = {
              id: data.id, name: data.name, email: data.email, role: data.role
         }));
         setTimeout(() => {
-            window.location.href = (data.role === 'admin' || (data.user && data.user.isAdmin) || data.role === 'manager') 
-                ? '/admin/dashboard.html' 
-                : '/index.html';
+            window.location.href = (data.user && data.user.adminHome) || data.adminHome || '/index.html';
         }, 1200);
     },
 

@@ -1,66 +1,78 @@
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import { JWT_SECRET } from '../config/security.js';
+import { isPrivileged, hasPermission, isBlockedStatus } from '../config/roles.js';
 dotenv.config();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'secret';
-const NEXUS_API_KEY = process.env.NEXUS_AI_API_KEY || '';
 
-const decodeBearerToken = (req) => {
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        const token = req.headers.authorization.split(' ')[1];
-        const decoded = jwt.verify(token, JWT_SECRET);
-        req.user = decoded;
-        return true;
+class AuthError extends Error {
+    constructor(status, message) { super(message); this.status = status; }
+}
+
+/**
+ * Reads the Bearer token and loads the user from the database.
+ *
+ * The role and account status always come from the database, not from the token,
+ * so removing someone's admin role or suspending them takes effect immediately
+ * instead of when their 7-day token expires.
+ *
+ * Returns true when a valid user was attached to req.user, false when there was no token.
+ * Throws AuthError for a bad token, a deleted account or a suspended account.
+ */
+const loadUserFromToken = async (req) => {
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) return false;
+    const token = header.slice(7).trim();
+    if (!token) return false;
+
+    let decoded;
+    try {
+        decoded = jwt.verify(token, JWT_SECRET);
+    } catch {
+        throw new AuthError(401, 'Not authorized, token failed.');
     }
-    return false;
+
+    if (!req.db) throw new AuthError(500, 'Database not ready.');
+    const user = await req.db.get(
+        'SELECT id, name, email, role, account_status FROM users WHERE id = ?',
+        [decoded.id]
+    );
+    if (!user) throw new AuthError(401, 'Not authorized, account no longer exists.');
+    if (isBlockedStatus(user.account_status)) throw new AuthError(403, 'This account has been suspended.');
+
+    req.user = { ...decoded, id: user.id, role: user.role || 'user', name: user.name, email: user.email };
+    return true;
 };
 
-export const protect = (req, res, next) => {
-    try {
-        if (decodeBearerToken(req)) {
-            return next();
-        }
-    } catch (error) {
-        console.error('Auth check error:', error);
-        return res.status(401).json({ message: 'Not authorized, token failed.' });
-    }
+const fail = (res, error) => {
+    const status = error instanceof AuthError ? error.status : 401;
+    if (!(error instanceof AuthError)) console.error('Auth check error:', error);
+    return res.status(status).json({ message: error.message || 'Not authorized.' });
+};
 
+export const protect = async (req, res, next) => {
+    try {
+        if (await loadUserFromToken(req)) return next();
+    } catch (error) {
+        return fail(res, error);
+    }
     return res.status(401).json({ message: 'Not authorized, no token.' });
 };
 
-export const optionalAuth = (req, res, next) => {
+export const optionalAuth = async (req, res, next) => {
     try {
-        decodeBearerToken(req);
+        await loadUserFromToken(req);
     } catch (error) {
-        console.error('Optional auth decode error:', error);
+        req.user = undefined; // invalid or suspended: continue as a guest
     }
     next();
 };
 
-export const protectOrApiKey = (req, res, next) => {
+export const singleTenantFallback = async (req, res, next) => {
     try {
-        if (decodeBearerToken(req)) {
-            return next();
-        }
+        await loadUserFromToken(req);
     } catch (error) {
-        console.error('Auth check error:', error);
-        return res.status(401).json({ message: 'Not authorized, token failed.' });
-    }
-
-    const apiKey = req.headers['x-api-key'];
-    if (NEXUS_API_KEY && apiKey === NEXUS_API_KEY) {
-        req.user = { id: 1, role: 'service' };
-        return next();
-    }
-
-    return res.status(401).json({ message: 'Not authorized, no valid token or API key.' });
-};
-
-export const singleTenantFallback = (req, res, next) => {
-    try {
-        decodeBearerToken(req);
-    } catch (error) {
-        console.error('Fallback auth decode error:', error);
+        req.user = undefined;
     }
 
     if (!req.user) {
@@ -70,10 +82,23 @@ export const singleTenantFallback = (req, res, next) => {
     next();
 };
 
+/** Admins and super-admins only. */
 export const adminOnly = (req, res, next) => {
-    if (req.user && ['admin', 'superadmin'].includes(req.user.role)) {
-        next();
-    } else {
-        res.status(403).json({ message: 'Not authorized as admin.' });
-    }
+    if (req.user && isPrivileged(req.user.role)) return next();
+    res.status(403).json({ message: 'Not authorized as admin.' });
+};
+
+/** Super-admins only. */
+export const superadminOnly = (req, res, next) => {
+    if (req.user && req.user.role === 'superadmin') return next();
+    res.status(403).json({ message: 'Only a super-admin can do this.' });
+};
+
+/**
+ * Admins, super-admins, or a staff role that has any of `permissions`
+ * ('content', 'products' or 'support'; see config/roles.js).
+ */
+export const requirePermission = (...permissions) => (req, res, next) => {
+    if (req.user && permissions.some(p => hasPermission(req.user.role, p))) return next();
+    res.status(403).json({ message: 'You do not have permission to do this.' });
 };

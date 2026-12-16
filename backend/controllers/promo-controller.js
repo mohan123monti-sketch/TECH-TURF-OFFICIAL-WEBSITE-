@@ -45,18 +45,33 @@ export const deletePromo = async (req, res) => {
     }
 };
 
+/**
+ * Works out the discount a promo code gives on a subtotal. Used by the checkout's
+ * "Apply" button and again when the order is placed, so the browser can't set its own discount.
+ * Returns { promo, discount } or { status, message } when the code can't be used.
+ */
+export async function computePromo(db, code, subtotal) {
+    const clean = String(code || '').trim();
+    if (!clean || clean.length > 40) return { status: 404, message: 'Invalid or expired promo code' };
+    const promo = await db.get('SELECT * FROM promos WHERE upper(code) = upper(?) AND isActive = 1', [clean]);
+    if (!promo) return { status: 404, message: 'Invalid or expired promo code' };
+    if (promo.expiryDate && new Date(promo.expiryDate) < new Date()) return { status: 400, message: 'Promo code has expired' };
+    const amount = Number(subtotal) || 0;
+    if (promo.minOrder && amount < Number(promo.minOrder)) {
+        return { status: 400, message: `This code needs an order of at least INR ${Number(promo.minOrder).toFixed(2)}.` };
+    }
+    const value = Math.max(0, Number(promo.value) || 0);
+    const raw = promo.type === 'fixed' ? value : amount * Math.min(value, 100) / 100;
+    const discount = Math.round(Math.min(raw, amount) * 100) / 100;
+    return { promo, discount };
+}
+
 export const validatePromo = async (req, res) => {
-    const { code } = req.body;
     try {
-        const promo = await req.db.get('SELECT * FROM promos WHERE code = ? AND isActive = 1', [code]);
-        if (!promo) return res.status(404).json({ message: 'Invalid or expired promo code' });
-        
-        // Expiry check
-        if (promo.expiryDate && new Date(promo.expiryDate) < new Date()) {
-            return res.status(400).json({ message: 'Promo code has expired' });
-        }
-        
-        res.json(promo);
+        const result = await computePromo(req.db, req.body?.code, req.body?.orderTotal);
+        if (!result.promo) return res.status(result.status).json({ message: result.message });
+        const { promo, discount } = result;
+        res.json({ code: promo.code, type: promo.type, value: promo.value, minOrder: promo.minOrder, discount });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

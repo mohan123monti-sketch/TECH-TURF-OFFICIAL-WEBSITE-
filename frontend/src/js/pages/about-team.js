@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const safeRole = member.role || 'user';
         const roleLabel = roleTitles[safeRole] || safeRole.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
         const roleBio = roleBios[safeRole] || roleBios.user;
-        const avatar = member.avatar || '/public/images/space-bg.png';
+        const avatar = member.avatar || '/public/images/space-bg.webp';
 
         return `
             <div class="iphone-glass p-12 text-center reveal-hidden rounded-[3rem] border border-white/5 shadow-2xl" style="transition-delay: ${Math.min(index, 5) * 0.1}s;">
@@ -43,7 +43,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const render = (members) => {
         if (!Array.isArray(members) || members.length === 0) {
-            grid.innerHTML = '<div class="col-span-full text-center text-gray-400 py-12">No team profiles available.</div>';
+            // No profiles yet: hide the whole "The Team" section instead of showing an empty message.
+            const section = grid.closest('section');
+            if (section) section.hidden = true;
             return;
         }
 

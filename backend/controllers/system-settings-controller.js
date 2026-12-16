@@ -1,3 +1,4 @@
+import { createBackup as makeBackup, listBackups, backupPath, backupDir } from '../utils/backup.js';
 // System Settings Controller
 export const getSystemSettings = async (req, res) => {
     try {
@@ -97,34 +98,35 @@ export const testEmailConfiguration = async (req, res) => {
     }
 };
 
+// Real backups (this used to wait two seconds and report a made-up success).
 export const createBackup = async (req, res) => {
+    if (process.env.VERCEL) {
+        return res.status(400).json({ message: 'Backups can\'t be stored on Vercel: its disk is temporary. Use your database host\'s backups instead.' });
+    }
     try {
-        const db = req.db;
-        
-        // Create backup filename with timestamp
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const backupFilename = `backup-${timestamp}.db`;
-        
-        // In a real implementation, you would:
-        // 1. Create a database backup
-        // 2. Save it to the configured backup location
-        // 3. Clean up old backups based on retention policy
-        
-        console.log(`Creating backup: ${backupFilename}`);
-        
-        // Simulate backup creation
-        setTimeout(() => {
-            res.json({ 
-                message: 'Backup created successfully',
-                filename: backupFilename,
-                size: '2.5MB',
-                location: '/backups'
-            });
-        }, 2000);
-        
+        const result = await makeBackup(req.db);
+        console.log(`[backup] ${result.filename} created by user ${req.user?.id}`);
+        res.json({
+            message: 'Backup created successfully',
+            filename: result.filename,
+            size: `${(result.size / 1024 / 1024).toFixed(2)} MB`,
+            location: backupDir(),
+            removed: result.removed
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
+};
+
+export const listBackupFiles = (req, res) => {
+    res.json({ location: backupDir(), backups: listBackups() });
+};
+
+export const downloadBackup = (req, res) => {
+    const file = backupPath(req.params.filename);
+    if (!file) return res.status(404).json({ message: 'Backup not found' });
+    console.log(`[backup] ${req.params.filename} downloaded by user ${req.user?.id}`);
+    res.download(file);
 };
 
 export const clearSystemCache = async (req, res) => {

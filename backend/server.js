@@ -6,7 +6,9 @@ import { Server } from 'socket.io';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase } from './config/database.js';
-import { errorHandler, notFound } from './middleware/error-handler.js';
+import { errorHandler, notFound, hideServerErrors } from './middleware/error-handler.js';
+import { protect, adminOnly } from './middleware/auth-middleware.js';
+import { rateLimit } from './middleware/rate-limit.js';
 
 // Routes Imports
 import authRoutes from './routes/auth-routes.js';
@@ -18,7 +20,6 @@ import brandRoutes from './routes/brand-routes.js';
 import campaignRoutes from './routes/campaign-routes.js';
 import personaRoutes from './routes/persona-routes.js';
 import calendarRoutes from './routes/calendar-routes.js';
-import aiRoutes from './routes/ai-routes.js';
 import systemRoutes from './routes/system-routes.js';
 import attendanceRoutes from './routes/attendance-routes.js';
 import transactionRoutes from './routes/transaction-routes.js';
@@ -29,6 +30,8 @@ import systemSettingsRoutes from './routes/system-settings-routes.js';
 import adminIntegrationRoutes from './routes/admin-integration-routes.js';
 import announcementRoutes from './routes/announcement-routes.js';
 import contentRoutes from './routes/content-routes.js';
+import siteRoutes from './routes/site-routes.js';
+import adminOverviewRoutes from './routes/admin-overview-routes.js';
 
 dotenv.config();
 
@@ -36,6 +39,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const IS_PRODUCTION = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
+// Behind Vercel (or nginx with TRUST_PROXY=true) the real visitor IP and protocol come from proxy headers.
+if (process.env.VERCEL || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5001;
 const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL || 'http://localhost:3601';
 const SHOULD_SERVE_FRONTEND =
@@ -56,8 +62,7 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(cors({
-    origin: (origin, callback) => {
+const checkOrigin = (origin, callback) => {
         // Allow server-to-server requests (no origin), all localhost, and configured origins
         if (!origin) return callback(null, true);
         if (allowedOrigins.length === 0) return callback(null, true); // dev: allow all
@@ -65,13 +70,30 @@ app.use(cors({
             allowedOrigins.includes(origin) ||
             /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
             /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin) ||
+            // Phones/tablets on the same Wi-Fi during local development (not on Vercel)
+            (!process.env.VERCEL && /^https?:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+(\.\d+)?(:\d+)?$/.test(origin)) ||
             /\.pages\.dev$/.test(origin) ||
             /^https?:\/\/([a-z0-9-]+\.)?techturfofficial\.com(:\d+)?$/.test(origin);
         callback(isAllowed ? null : new Error('Not allowed by CORS'), isAllowed);
-    },
-    credentials: true
-}));
-app.use(express.json());
+};
+app.use(cors({ origin: checkOrigin, credentials: true }));
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (IS_PRODUCTION) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+    next();
+});
+// HTTPS only in production. Vercel already redirects; this covers a VPS behind nginx (TRUST_PROXY=true).
+if (IS_PRODUCTION && process.env.TRUST_PROXY === 'true') {
+    app.use((req, res, next) => {
+        if (req.secure || req.path === '/health') return next();
+        return res.redirect(308, `https://${req.get('host')}${req.originalUrl}`);
+    });
+}
+app.use(express.json({ limit: '1mb' }));
+app.use(hideServerErrors);
 
 // Initialize Database and Attach to Request
 let db;
@@ -88,21 +110,43 @@ app.use((req, res, next) => {
     next();
 });
 
+// Rate limits (per IP) for endpoints that are attractive to bots and brute-force attempts.
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many attempts. Please wait 15 minutes and try again.' });
+const formLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'Too many submissions from this network. Please try again later.' });
+for (const base of ['/api/auth', '/api/users']) {
+    app.use([`${base}/login`, `${base}/register`, `${base}/forgot-password`, `${base}/reset-password`, `${base}/otp`], authLimiter);
+}
+app.use(['/api/forms/submit', '/api/newsletter/subscribe'], formLimiter);
+// Only count the method that matters (e.g. placing orders, not admins listing them).
+const only = (method, limiter) => (req, res, next) => (req.method === method ? limiter(req, res, next) : next());
+app.use('/api/orders', only('POST', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: 'Too many orders from this network. Please try again later.' })));
+app.use('/api/promos/validate', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many promo code attempts. Please wait a few minutes.' }));
+app.use('/api/reviews', only('PUT', rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many votes. Please try again later.' })));
+app.use('/api/reviews', only('POST', rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'Too many reviews. Please try again later.' })));
+app.use('/api/tickets', only('POST', rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'Too many tickets. Please try again later.' })));
+app.use('/api/admin/analytics/events', only('POST', rateLimit({ windowMs: 60 * 1000, max: 60, message: 'Too many events.' })));
+// A ceiling for everything else, so no single address can flood the API.
+app.use('/api', rateLimit({ windowMs: 5 * 60 * 1000, max: 1500, message: 'Too many requests. Please slow down and try again in a few minutes.' }));
+
 // Register Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', authRoutes); // Alias for compatibility with official site
-app.use('/api/employees', employeeRoutes);
-app.use('/api/clients', clientRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/tasks', taskRoutes);
-app.use('/api/brandpilot', brandRoutes);
-app.use('/api/campaigns', campaignRoutes);
-app.use('/api/personas', personaRoutes);
-app.use('/api/calendar', calendarRoutes);
-app.use('/api/ai', aiRoutes);
-app.use('/api/system', systemRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/transactions', transactionRoutes);
+// Internal tools (admin panel only). Every route under these paths requires an admin login;
+// previously any registered user could read or change employees, clients, transactions, etc.
+const adminArea = [protect, adminOnly];
+app.use('/api/employees', ...adminArea, employeeRoutes);
+app.use('/api/clients', ...adminArea, clientRoutes);
+app.use('/api/projects', projectRoutes); // internal client projects: admin-only inside the router
+app.use('/api/tasks', ...adminArea, taskRoutes);
+app.use('/api/brandpilot', ...adminArea, brandRoutes);
+app.use('/api/campaigns', ...adminArea, campaignRoutes);
+app.use('/api/personas', ...adminArea, personaRoutes);
+app.use('/api/calendar', ...adminArea, calendarRoutes);
+app.use('/api/system', ...adminArea, systemRoutes);
+app.use('/api/attendance', ...adminArea, attendanceRoutes);
+app.use('/api/transactions', ...adminArea, transactionRoutes);
+app.use('/api/site', siteRoutes); // Projects, internships, careers (public read, staff edit)
+app.use('/api/admin/overview', protect, adminOnly, adminOverviewRoutes); // Admin dashboard numbers
 app.use('/api/stats', statsRoutes);
 app.use('/api/admin/stats', statsRoutes); // Map for frontend dashboard compatibility
 app.use('/api/admin', statsRoutes); // General admin mapping
@@ -112,7 +156,11 @@ app.use('/api/admin/system-settings', systemSettingsRoutes); // System Settings
 app.use('/api/admin/integration', adminIntegrationRoutes); // Admin Integration & Testing
 app.use('/api/announcements', announcementRoutes); // Announcements
 app.use('/api/content', contentRoutes); // CMS content routes
-app.use('/uploads', express.static('uploads'));
+// Uploaded files are shown as-is and never run as a page (same rule as vercel.json).
+app.use('/uploads', (req, res, next) => {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+    next();
+}, express.static('uploads'));
 
 if (SHOULD_SERVE_FRONTEND && !process.env.VERCEL) {
     app.use(express.static(FRONTEND_ROOT));
@@ -181,7 +229,7 @@ app.use(errorHandler);
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
-    cors: { origin: process.env.CORS_ORIGIN || '*' }
+    cors: { origin: checkOrigin, credentials: true }
 });
 
 // Socket.io for Real-time Updates
@@ -192,6 +240,9 @@ io.on('connection', (socket) => {
 
 // Attach io to app for use in controllers
 app.set('io', io);
+
+// Log failures that nothing caught, instead of losing them.
+process.on('unhandledRejection', (reason) => console.error('[unhandled rejection]', reason));
 
 if (!process.env.VERCEL) {
     httpServer.listen(PORT, () => {

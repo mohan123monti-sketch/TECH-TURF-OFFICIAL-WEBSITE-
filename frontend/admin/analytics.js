@@ -5,7 +5,7 @@ const apiBase = window.API_BASE_URL || window.__TECHTURF_API_BASE__ || 'http://l
 async function loadAnalytics() {
     const token = window.getAuthToken?.();
     if (!token) {
-        window.location.href = 'login.html';
+        window.location.href = '/pages/login.html';
         return;
     }
 
@@ -237,7 +237,7 @@ async function loadRecentOrders() {
                 <div class="p-3 bg-white/5 rounded-lg">
                     <div class="flex justify-between items-start mb-2">
                         <div>
-                            <p class="font-semibold text-white text-sm">Order #${String(order._id || order.id || '').substring(0, 8) || 'N/A'}</p>
+                            <p class="font-semibold text-white text-sm">Order ${order.orderCode || '#' + (String(order._id || order.id || '').substring(0, 8) || 'N/A')}</p>
                             <p class="text-gray-400 text-xs">Customer: ${order.shippingAddress?.name || 'N/A'}</p>
                         </div>
                         <span class="text-xs px-2 py-1 rounded ${statusClass}">

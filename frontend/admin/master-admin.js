@@ -16,13 +16,6 @@ const websites = [
         secondaryAction: { label: 'Open Admin', href: 'http://localhost:3601/admin/dashboard.html' }
     },
     {
-        key: 'nexus',
-        name: 'Nexus AI Website',
-        url: 'http://localhost:3400/',
-        primaryAction: { label: 'Open Website', href: 'http://localhost:3400/' },
-        secondaryAction: null
-    },
-    {
         key: 'brand',
         name: 'Brand Pilot',
         url: 'http://localhost:3200/',
@@ -107,15 +100,7 @@ const renderAdminPanelUrlForm = () => {
     });
 };
 
-const parseJwtPayload = (jwtToken) => {
-    if (!jwtToken || jwtToken.split('.').length < 2) return null;
-    try {
-        const payload = jwtToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        return JSON.parse(atob(payload));
-    } catch {
-        return null;
-    }
-};
+// parseJwtPayload() comes from admin-layout.js, which loads first on this page.
 
 const userPayload = parseJwtPayload(token);
 const isAdminUser = ['admin', 'superadmin'].includes(userPayload?.role);

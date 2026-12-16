@@ -21,7 +21,6 @@ const CONFIG = {
   
   // Feature Flags
   FEATURES: {
-    NEXUS_AI: true,
     SOCIAL_LOGIN: true,
     REAL_TIME_UPDATES: true,
     ADVANCED_SEARCH: true,
@@ -79,10 +78,10 @@ const CONFIG = {
   
   // Social Media Links
   SOCIAL: {
-    TWITTER: 'https://twitter.com/techturf',
-    INSTAGRAM: 'https://instagram.com/techturf',
-    LINKEDIN: 'https://linkedin.com/company/techturf',
-    YOUTUBE: 'https://youtube.com/techturf'
+    TWITTER: '',
+    INSTAGRAM: 'https://www.instagram.com/tech.turf_official/',
+    LINKEDIN: 'https://www.linkedin.com/company/tech-turf-official/',
+    YOUTUBE: 'https://www.youtube.com/@TechTurfOfficial'
   },
   
   // Analytics (if integrated)

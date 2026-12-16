@@ -152,7 +152,7 @@ function renderProducts() {
             <td class="p-4">
                 <div class="flex items-center gap-3">
                     <div class="w-12 h-12 rounded-lg bg-gray-700 overflow-hidden">
-                        ${product.image_url ? `<img src="${normalizeImageUrl(product.image_url)}" onerror="this.onerror=null;this.src='/public/images/space-bg.png'" class="w-full h-full object-cover">` : '<div class="w-full h-full bg-gray-600 flex items-center justify-center text-xs text-gray-400">N/A</div>'}
+                        ${product.image_url ? `<img src="${normalizeImageUrl(product.image_url)}" onerror="this.onerror=null;this.src='/public/images/space-bg.webp'" class="w-full h-full object-cover">` : '<div class="w-full h-full bg-gray-600 flex items-center justify-center text-xs text-gray-400">N/A</div>'}
                     </div>
                     <div>
                         <p class="font-medium text-white">${product.name}</p>

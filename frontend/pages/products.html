@@ -2,94 +2,304 @@
 <html lang="en">
 
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Turf - Products & Services</title>
+    <!-- tt-seo:start · generated from site.config.mjs by scripts/seo.mjs — edit the config, not this block -->
+    <title>Products | Tech Turf</title>
+    <meta name="description" content="Browse Tech Turf products: hardware, devices and tech from across our divisions. See specifications, availability and enquire about bulk or custom orders.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#05080f">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Tech Turf">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="Products | Tech Turf">
+    <meta property="og:description" content="Browse Tech Turf products: hardware, devices and tech from across our divisions. See specifications, availability and enquire about bulk or custom orders.">
+    <meta property="og:image" content="/assets/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tech Turf">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Products | Tech Turf">
+    <meta name="twitter:description" content="Browse Tech Turf products: hardware, devices and tech from across our divisions. See specifications, availability and enquire about bulk or custom orders.">
+    <meta name="twitter:image" content="/assets/images/og-default.png">
+    <script src="/src/js/core/consent.js" defer></script>
+    <!-- tt-seo:end -->
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="/src/css/tailwind.generated.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/src/js/vendor/lucide-lite.js?v=67d6e33b6c" defer></script>
 
     <!-- Our New Centralized Files -->
     <link rel="stylesheet" href="/src/css/pages/style.css">
-    <script src="/src/js/core/layout.js" defer></script>
-    <script src="/src/js/pages/products-dynamic.js" type="module" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script src="/src/js/core/layout.js" defer blocking="render"></script>
+    <script src="/src/js/features/product-utils.js"></script>
+    <link rel="stylesheet" href="/src/css/components/halo-arch-hero.css">
+    <link rel="stylesheet" href="/src/css/components/empty-state.css">
+    <!-- Halo Arch Hero (React island, built from components/ui/halo-arch-hero.tsx) -->
+    <script src="/src/js/react/halo-arch-hero.js" defer></script>
 </head>
 
 <body data-page="products.html" data-3d-enabled="true" class="text-white">
 
-    <!-- This div is the target for the Three.js canvas -->
     <div id="three-container"></div>
-
-    <!-- This div will be filled by layout.js -->
     <div id="header-container"></div>
 
-    <!-- Main Page Content -->
-    <main class="relative z-10 py-24 sm:py-32 px-4">
+    <!-- Hero: animated arch of products (React). The markup inside is the fallback without JS/WebGL. -->
+    <div id="tt-halo-products" class="tt-halo-mount" data-tt-halo-hero="products">
+        <div class="max-w-7xl mx-auto px-4 pt-8">
+                <div class="text-center mb-20 reveal-hidden">
+                    <span class="tt-chip mb-10"><i data-lucide="package" class="w-3.5 h-3.5"></i> Products</span>
+                    <h1 class="tt-page-hero-title text-6xl md:text-9xl font-black mb-6 tracking-tighter text-white uppercase leading-none mt-8">
+                        Our<br><span class="text-white">Products</span>
+                    </h1>
+                    <p class="text-[10px] font-black uppercase tracking-[0.5em] mt-8" style="color:#F26522;">
+                        Designed · Built · Tested by Tech Turf
+                    </p>
+                    <p class="text-xl md:text-2xl text-white/60 max-w-3xl mx-auto mt-12 font-medium leading-relaxed">
+                        Hardware, devices and technology from across our divisions. See the details, check availability, or ask us about bulk and custom orders.
+                    </p>
+                </div>
+        </div>
+    </div>
+    <script>document.getElementById('tt-halo-products').classList.add('is-pending');setTimeout(function(){var m=document.getElementById('tt-halo-products');if(m&&m.classList.contains('is-pending'))m.classList.remove('is-pending')},8000)</script>
+
+    <main id="tt-catalogue" class="relative z-10 pt-14 pb-24 sm:pt-20 sm:pb-32 px-4 scroll-mt-24">
         <div class="max-w-7xl mx-auto">
 
-            <!-- Title -->
-            <div class="text-center mb-40 reveal-hidden">
-                <h1 class="tt-page-hero-title text-6xl md:text-9xl font-black mb-6 tracking-tighter text-white uppercase leading-none">
-                    The<br><span class="text-white">Ecosystem</span>
-                </h1>
-                <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.5em] mt-8 opacity-50 reveal-hidden"
-                    style="transition-delay: 0.2s;">
-                    Autonomous Network Protocol v4.0
-                </p>
-                <p id="subtitle"
-                    class="text-xl md:text-2xl text-white/60 max-w-2xl mx-auto mt-12 font-medium leading-relaxed reveal-hidden"
-                    style="transition-delay: 0.4s;">
-                    Explore high-fidelity digital and physical solutions from across the Tech Turf network.
-                </p>
-            </div>
-
-            <!-- Product Categories -->
-            <section class="mb-40">
-                <div class="grid md:grid-cols-3 gap-10"></div>
+            <!-- Toolbar -->
+            <section aria-label="Filter products" class="mb-14 space-y-6 tt-hide-when-empty">
+                <div class="tt-prod-filters" role="tablist" id="category-filters"></div>
+                <div class="tt-prod-toolbar max-w-4xl mx-auto">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-white/40 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <label for="product-search" class="sr-only">Search products</label>
+                        <input id="product-search" type="search" placeholder="Search products..." autocomplete="off" class="tt-form-input" style="padding-left:3rem">
+                    </div>
+                    <label for="availability" class="sr-only">Availability</label>
+                    <select id="availability" class="tt-form-input">
+                        <option value="all">All availability</option>
+                        <option value="available">In stock</option>
+                        <option value="out">Out of stock</option>
+                    </select>
+                    <label for="sort" class="sr-only">Sort by</label>
+                    <select id="sort" class="tt-form-input">
+                        <option value="newest">Newest first</option>
+                        <option value="price-asc">Price: low to high</option>
+                        <option value="price-desc">Price: high to low</option>
+                        <option value="name">Name A–Z</option>
+                    </select>
+                </div>
+                <p id="result-count" class="text-center text-xs uppercase tracking-[0.3em] text-white/40" aria-live="polite"></p>
             </section>
 
-            <!-- CTA Section -->
-            <section class="py-20 reveal-hidden">
-                <div
-                    class="relative max-w-6xl mx-auto p-20 md:p-32 rounded-[4rem] overflow-hidden iphone-glass border border-white/5 shadow-3xl text-center">
-                    <div class="spotlight-overlay"></div>
-                    <!-- Background Glow -->
-
-
-                    <div class="relative z-10">
-                        <h2
-                            class="text-6xl md:text-8xl font-black mb-10 tracking-tighter text-white uppercase leading-none">
-                            Need a<br><span class="text-white/30">Custom</span> Solution?</h2>
-                        <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.5em] mb-16 opacity-50">
-                            Initialize specialized project sequence</p>
-
-                        <div class="flex flex-col sm:flex-row justify-center gap-10">
-                            <a href="contact.html"
-                                class="magnetic-btn transition-link px-16 py-6 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all shadow-2xl shadow-white/10">
-                                Start Your Project
-                            </a>
-                            <a href="contact.html"
-                                class="magnetic-btn transition-link iphone-glass px-16 py-6 text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-white/5 transition-all border border-white/10">
-                                speak to sales
-                            </a>
-                        </div>
+            <!-- Product grid -->
+            <section>
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+                <div id="products-empty" class="tt-empty" role="status" hidden>
+                    <div class="tt-empty-icon"><i data-lucide="package-open"></i></div>
+                    <span class="tt-chip" id="products-empty-chip">Catalogue</span>
+                    <h3 class="tt-empty-title" id="products-empty-title">No products found</h3>
+                    <p class="tt-empty-text" id="products-empty-text">Our catalogue is being updated and new products are on the way. Tell us what you're looking for and we'll get back to you.</p>
+                    <div class="tt-empty-actions">
+                        <a href="/pages/contact.html?type=product" class="tt-empty-btn tt-empty-btn-primary transition-link"><i data-lucide="mail"></i>Enquire about products</a>
+                        <button type="button" id="products-empty-clear" class="tt-empty-btn" hidden><i data-lucide="x"></i>Clear filters</button>
+                        <a href="/pages/services.html" id="products-empty-services" class="tt-empty-btn transition-link">Explore our services<i data-lucide="arrow-right"></i></a>
                     </div>
                 </div>
             </section>
 
+            <!-- Custom solution CTA -->
+            <section class="mt-40 reveal-hidden">
+                <div class="iphone-glass max-w-5xl mx-auto p-12 md:p-20 rounded-[4rem] border border-white/5 shadow-3xl text-center">
+                    <h2 class="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none mb-8">Need a<br><span class="text-white/30">custom solution?</span></h2>
+                    <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-12">Our Product Development team designs and builds hardware and custom tech, from the first prototype to a finished product.</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-5">
+                        <a href="/pages/contact.html?type=product&subject=Custom%20or%20bulk%20order" class="magnetic-btn transition-link px-12 py-5 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-gray-200 transition-all">Request a Quote</a>
+                        <a href="/pages/product-development.html" class="magnetic-btn transition-link iphone-glass px-12 py-5 text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-white/5 transition-all border border-white/10">Product Development</a>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 
-    <!-- This div will be filled by layout.js -->
     <div id="footer-container"></div>
 
+    <style>
+        .tt-prod-toolbar { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+        @media (min-width: 768px) { .tt-prod-toolbar { grid-template-columns: 1fr 13rem 13rem; } }
+        .tt-prod-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+        .tt-filter-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 9999px;
+            border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.75);
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; transition: all .2s; }
+        .tt-filter-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+        .tt-filter-btn[aria-selected="true"] { background: #F26522; border-color: #F26522; color: #fff; }
+        .tt-filter-count { font-size: 0.68rem; opacity: 0.7; font-weight: 700; }
+
+        .tt-prod-card { display: flex; flex-direction: column; border-radius: 2.25rem; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06); transition: transform .3s, border-color .3s; }
+        .tt-prod-card:hover, .tt-prod-card:focus-within { transform: translateY(-4px); border-color: rgba(242,101,34,0.5); }
+        .tt-prod-cover { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(255,255,255,0.03); }
+        .tt-prod-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s; }
+        .tt-prod-card:hover .tt-prod-cover img { transform: scale(1.05); }
+        .tt-prod-cover.is-out img { filter: grayscale(0.7); opacity: 0.7; }
+        .tt-stock { position: absolute; top: 1rem; left: 1rem; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem;
+            border-radius: 9999px; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #fff;
+            background: rgba(0,0,0,0.6); border: 1px solid currentColor; backdrop-filter: blur(8px); }
+        .tt-stock-dot { width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: currentColor; }
+        .tt-prod-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.85rem 1rem; border-radius: 1rem;
+            font-size: 0.68rem; font-weight: 900; letter-spacing: 0.15em; text-transform: uppercase; transition: all .2s; }
+        .tt-prod-btn--primary { background: #fff; color: #000; }
+        .tt-prod-btn--primary:hover { background: #e5e5e5; }
+        .tt-prod-btn--ghost { color: #fff; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); }
+        .tt-prod-btn--ghost:hover { border-color: #F26522; }
+        .tt-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+
     <script>
-        // Initialize Lucide icons on load for this page
-        document.addEventListener('DOMContentLoaded', () => {
-            if (window.lucide) lucide.createIcons();
-        });
+        (function () {
+            const P = window.ttProduct;
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const grid = document.getElementById('product-grid');
+            const empty = document.getElementById('products-empty');
+            const filtersEl = document.getElementById('category-filters');
+            const search = document.getElementById('product-search');
+            const availability = document.getElementById('availability');
+            const sort = document.getElementById('sort');
+            const countEl = document.getElementById('result-count');
+
+            let products = [];
+            let loadFailed = false;
+            const params = new URLSearchParams(location.search);
+            let category = params.get('category') || 'all';
+            const catOf = (p) => String(p.category || p.branch || 'Other').trim() || 'Other';
+
+            // ---------- Category filters (built from the products' own categories) ----------
+            function renderFilters() {
+                const cats = [...new Set(products.map(catOf))].sort((a, b) => a.localeCompare(b));
+                if (category !== 'all' && !cats.includes(category)) category = 'all';
+                filtersEl.hidden = cats.length < 2;
+                filtersEl.innerHTML = ['all', ...cats].map(c => `
+                    <button type="button" role="tab" class="tt-filter-btn" data-category="${esc(c)}" aria-selected="${c === category}">
+                        ${c === 'all' ? '<i data-lucide="layout-grid" class="w-4 h-4"></i>All Products' : esc(c)}
+                        <span class="tt-filter-count">${c === 'all' ? products.length : products.filter(p => catOf(p) === c).length}</span>
+                    </button>`).join('');
+            }
+
+            filtersEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-category]');
+                if (!btn) return;
+                category = btn.dataset.category;
+                const url = new URL(location.href);
+                if (category === 'all') url.searchParams.delete('category'); else url.searchParams.set('category', category);
+                history.replaceState(null, '', url);
+                renderFilters();
+                renderGrid();
+            });
+
+            // ---------- Cards ----------
+            function card(p, i) {
+                const id = encodeURIComponent(p.id ?? p._id);
+                const st = P.status(p);
+                const tags = P.tags(p).slice(0, 3);
+                const enquiry = `/pages/contact.html?type=product&subject=${encodeURIComponent('Enquiry: ' + p.name)}`;
+                return `
+                <article class="tt-prod-card iphone-glass reveal-hidden" style="transition-delay:${(i % 3) * 0.08}s">
+                    <a href="/pages/product-details.html?id=${id}" class="tt-prod-cover ${st.key === 'out' ? 'is-out' : ''}" aria-label="${esc(p.name)}: view details">
+                        <img src="${esc(P.image(p))}" alt="${esc(p.name)}" loading="lazy" width="800" height="600" onerror="this.onerror=null;this.src='${P.FALLBACK_IMAGE}'">
+                        <span class="tt-stock" style="color:${st.color}"><span class="tt-stock-dot"></span><span style="color:#fff">${esc(st.label)}</span></span>
+                    </a>
+                    <div class="p-8 flex flex-col flex-grow">
+                        <p class="text-[10px] font-black uppercase tracking-[0.25em] mb-3" style="color:#F26522">${esc(catOf(p))}${p.branch && p.branch !== catOf(p) ? ` · ${esc(p.branch)}` : ''}</p>
+                        <h3 class="text-xl font-black text-white uppercase tracking-tight leading-tight mb-3">
+                            <a href="/pages/product-details.html?id=${id}" class="hover:text-orange-400 transition-colors">${esc(p.name)}</a>
+                        </h3>
+                        <p class="text-gray-400 text-sm leading-relaxed tt-clamp-2 mb-5">${esc(p.description || '')}</p>
+                        ${tags.length ? `<div class="flex flex-wrap gap-2 mb-6">${tags.map(t => `<span class="tt-chip">${esc(t)}</span>`).join('')}</div>` : ''}
+                        <p class="text-2xl font-black text-white mb-6 mt-auto">${esc(P.price(p))}</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <a href="/pages/product-details.html?id=${id}" class="tt-prod-btn tt-prod-btn--primary">Details</a>
+                            <a href="${enquiry}" class="tt-prod-btn tt-prod-btn--ghost"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>Enquire</a>
+                        </div>
+                    </div>
+                </article>`;
+            }
+
+            function renderGrid() {
+                const q = search.value.trim().toLowerCase();
+                let list = category === 'all' ? products.slice() : products.filter(p => catOf(p) === category);
+                if (availability.value === 'available') list = list.filter(p => P.stockOf(p) > 0);
+                if (availability.value === 'out') list = list.filter(p => P.stockOf(p) <= 0);
+                if (q) list = list.filter(p => [p.name, p.description, p.category, p.branch, P.tags(p).join(' ')]
+                    .some(v => String(v || '').toLowerCase().includes(q)));
+                const byPrice = (p) => Number(p.price) || 0;
+                if (sort.value === 'price-asc') list.sort((a, b) => byPrice(a) - byPrice(b));
+                if (sort.value === 'price-desc') list.sort((a, b) => byPrice(b) - byPrice(a));
+                if (sort.value === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+
+                grid.innerHTML = list.map(card).join('');
+                empty.hidden = list.length > 0;
+                countEl.textContent = products.length ? `${list.length} of ${products.length} products` : '';
+                // With no products at all, the search and sort bar has nothing to work on.
+                document.getElementById('tt-catalogue').classList.toggle('tt-catalogue-empty', !products.length);
+                if (!list.length) {
+                    const filtered = products.length > 0;
+                    document.getElementById('products-empty-chip').textContent = loadFailed ? 'Connection' : filtered ? 'Search' : 'Catalogue';
+                    document.getElementById('products-empty-title').textContent =
+                        loadFailed ? 'Products are unavailable right now' : filtered ? 'No matching products' : 'No products found';
+                    document.getElementById('products-empty-text').textContent =
+                        loadFailed ? 'We couldn’t load the product list. Please try again in a moment, or send us an enquiry.'
+                        : filtered ? 'Nothing matches your search or filters. Try different words, or clear the filters to see everything.'
+                        : 'Our catalogue is being updated and new products are on the way. Tell us what you’re looking for and we’ll get back to you.';
+                    document.getElementById('products-empty-clear').hidden = !filtered;
+                    document.getElementById('products-empty-services').hidden = filtered;
+                }
+                if (window.lucide) lucide.createIcons();
+                if (window.handleScrollReveal) window.handleScrollReveal();
+            }
+
+            let timer;
+            search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(renderGrid, 150); });
+            availability.addEventListener('change', renderGrid);
+            sort.addEventListener('change', renderGrid);
+            document.getElementById('products-empty-clear').addEventListener('click', () => {
+                search.value = '';
+                availability.value = 'all';
+                category = 'all';
+                const url = new URL(location.href);
+                url.searchParams.delete('category');
+                history.replaceState(null, '', url);
+                renderFilters();
+                renderGrid();
+            });
+
+            async function loadProducts() {
+                grid.innerHTML = Array.from({ length: 3 }, () => `
+                    <div class="iphone-glass rounded-[2.25rem] overflow-hidden border border-white/5 animate-pulse">
+                        <div class="bg-white/5" style="aspect-ratio:4/3"></div>
+                        <div class="p-8 space-y-4"><div class="h-3 bg-white/5 rounded-full w-1/3"></div><div class="h-6 bg-white/5 rounded-full w-3/4"></div><div class="h-8 bg-white/5 rounded-full w-1/2"></div></div>
+                    </div>`).join('');
+                loadFailed = false;
+                try {
+                    const res = await fetch(`${window.API_BASE_URL}/products`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    products = (Array.isArray(data) ? data : (data.products || [])).filter(P.isPublic);
+                } catch (err) {
+                    console.error('Unable to load products:', err);
+                    loadFailed = true;
+                    products = [];
+                }
+                renderFilters();
+                renderGrid();
+            }
+
+            // layout.js (deferred) sets API_BASE_URL first.
+            document.addEventListener('DOMContentLoaded', loadProducts);
+        })();
     </script>
 </body>
 

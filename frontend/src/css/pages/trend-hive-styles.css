@@ -173,3 +173,5 @@
         filter: none;
     }
 }
+/* Trend Hive emblem is taller than it is wide, so keep it a little narrower */
+.trend-hive-branding .dv-mark.th-mark { width: 68%; }
