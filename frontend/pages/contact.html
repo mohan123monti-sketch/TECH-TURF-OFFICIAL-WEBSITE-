@@ -197,11 +197,13 @@
         // ---------------------------------------------------------------
         // Contact details. Email, phone and WhatsApp come from TT_SOCIAL_LINKS
         // in /src/js/core/layout.js, so they stay the same as the footer.
-        // Set ADDRESS to the full street address when ready; the map and
-        // "Get directions" link use it.
+        // MAP_LINK is the Google Maps link opened by "Get directions";
+        // MAP_COORDS (latitude,longitude) is the same spot, shown on the map.
         // ---------------------------------------------------------------
         const CONTACT_INFO = {
-            ADDRESS: 'Coimbatore, Tamil Nadu, India',
+            ADDRESS: 'Kannampalayam, Coimbatore, Tamil Nadu, India',
+            MAP_LINK: 'https://maps.app.goo.gl/Aohv6WpjBH8rBi7K7',
+            MAP_COORDS: '10.9956499,77.0967973',
             HOURS: ''   // e.g. 'Monday to Saturday, 9:30 AM – 6:30 PM IST' (hidden while empty)
         };
 
@@ -210,7 +212,6 @@
             const links = window.TT_SOCIAL_LINKS || [];
             const href = (id) => (links.find(l => l.id === id) || {}).href || '';
             const email = href('email'), phone = href('phone'), whatsapp = href('whatsapp');
-            const mapQuery = encodeURIComponent(CONTACT_INFO.ADDRESS);
 
             const cards = [
                 { icon: 'mail', title: 'Email', value: email.replace(/^mailto:/, ''), href: email, note: 'Write to us anytime' },
@@ -237,8 +238,8 @@
             document.getElementById('contact-address').textContent = CONTACT_INFO.ADDRESS;
             const hoursEl = document.getElementById('contact-hours');
             if (CONTACT_INFO.HOURS) hoursEl.textContent = CONTACT_INFO.HOURS; else hoursEl.remove();
-            document.getElementById('contact-directions').href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
-            document.getElementById('contact-map').src = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
+            document.getElementById('contact-directions').href = CONTACT_INFO.MAP_LINK;
+            document.getElementById('contact-map').src = `https://www.google.com/maps?q=${encodeURIComponent(CONTACT_INFO.MAP_COORDS)}&z=14&output=embed`;
 
             if (window.ttRenderSocialLinks) window.ttRenderSocialLinks(document.getElementById('contact-social'), 'pill');
             if (window.lucide) lucide.createIcons();

@@ -29,12 +29,12 @@ export default {
   // Business details shown on the legal pages.
   legal: {
     legalName: "Tech Turf", // registered name, e.g. "Tech Turf Private Limited"
-    address: "Coimbatore, Tamil Nadu, India", // registered address
+    address: "Kannampalayam, Coimbatore, Tamil Nadu, India", // registered address
     email: "techturfofficial12helpout123@gmail.com",
     phone: "+91 97906 83764",
     jurisdiction: "Coimbatore, Tamil Nadu",
     grievanceOfficer: "Grievance Officer, Tech Turf", // name of the person responsible
-    lastUpdated: "9 December 2026",
+    lastUpdated: "20 December 2026",
   },
 
   // Organisation profiles, also listed in search results (sameAs). Keep in step
