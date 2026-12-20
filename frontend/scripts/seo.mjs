@@ -62,7 +62,7 @@ function headBlock(file, page, existingDescription) {
       ...(siteUrl ? { url: siteUrl + "/", logo: siteUrl + "/assets/logos/tech-turf.png" } : {}),
       email: L.email,
       telephone: L.phone.replace(/\s+/g, ""),
-      address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
+      address: { "@type": "PostalAddress", streetAddress: "Kannampalayam", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
       ...(config.sameAs.length ? { sameAs: config.sameAs } : {}),
     }
     lines.push(`<script type="application/ld+json">${JSON.stringify(org).replace(/</g, "\\u003c")}</script>`)
