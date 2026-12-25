@@ -51,6 +51,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const grid = document.getElementById('compare-grid');
             const params = new URLSearchParams(window.location.search);
             const queryIds = params.get('ids') ? params.get('ids').split(',').filter(Boolean) : [];
@@ -107,16 +108,16 @@
                 return `
                     <div class="bg-white/5 border border-white/10 rounded-3xl overflow-hidden">
                         <div class="aspect-square bg-black/20">
-                            <img src="${imageUrl}" alt="${product.name}" class="w-full h-full object-cover">
+                            <img src="${esc(imageUrl)}" alt="${esc(product.name)}" class="w-full h-full object-cover">
                         </div>
                         <div class="p-6 space-y-3">
-                            <h3 class="text-xl font-black text-white">${product.name}</h3>
-                            <p class="text-[#d2670e] font-mono font-bold">INR ${product.price}</p>
-                            <p class="text-xs text-white/50">Brand: ${product.brand || 'Tech Turf'}</p>
+                            <h3 class="text-xl font-black text-white">${esc(product.name)}</h3>
+                            <p class="text-[#d2670e] font-mono font-bold">INR ${esc(product.price)}</p>
+                            <p class="text-xs text-white/50">Brand: ${esc(product.brand || 'Tech Turf')}</p>
                             <p class="text-xs text-white/50">ETA: ${Number(product.deliveryEtaDays || 3)} days</p>
                             <p class="text-xs text-white/50">Rating: ${(Number(product.ratingAvg || 0)).toFixed(1)} (${Number(product.ratingCount || 0)} reviews)</p>
                             <p class="text-xs text-white/50">Stock: ${stock > 0 ? stock : 'Out of Stock'}</p>
-                            <button class="w-full mt-3 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest ${stock > 0 ? 'bg-[#d2670e] text-white hover:bg-[#b0550b]' : 'bg-white/10 text-white/40 cursor-not-allowed'}" ${stock > 0 ? '' : 'disabled'} onclick="window.addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})">
+                            <button class="w-full mt-3 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest ${stock > 0 ? 'bg-[#d2670e] text-white hover:bg-[#b0550b]' : 'bg-white/10 text-white/40 cursor-not-allowed'}" ${stock > 0 ? '' : 'disabled'} onclick="window.addToCart(${esc(JSON.stringify(product))})">
                                 ${stock > 0 ? 'Add to Cart' : 'Out of Stock'}
                             </button>
                         </div>

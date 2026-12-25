@@ -103,6 +103,8 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
             function updateCartUI() {
                 const cart = window.getCart ? window.getCart() : [];
                 const emptyMsg = document.getElementById('cart-empty-message');
@@ -124,8 +126,10 @@
 
                 let subtotal = 0;
                 cart.forEach(item => {
-                    const qty = item.qty || item.quantity || 1;
+                    const qty = Number(item.qty || item.quantity) || 1;
                     const itemId = item._id || item.id;
+                    // Used inside onclick code: written as a JS string first, then made safe for HTML.
+                    const idArg = esc(JSON.stringify(String(itemId)));
                     const imageSrc = item.image || item.imageUrl || (item.images && item.images[0]) || '/public/images/space-bg.webp';
                     const itemTotal = (Number(item.price) || 0) * qty;
                     subtotal += itemTotal;
@@ -134,20 +138,20 @@
                     itemEl.className = 'flex items-center gap-6 p-6 border border-white/5 rounded-2xl bg-white/5';
                     itemEl.innerHTML = `
                         <div class="w-24 h-24 bg-black/20 rounded-xl overflow-hidden flex-shrink-0">
-                            <img src="${imageSrc}" alt="${item.name}" class="w-full h-full object-cover">
+                            <img src="${esc(imageSrc)}" alt="${esc(item.name)}" class="w-full h-full object-cover">
                         </div>
                         <div class="flex-grow">
                             <div class="flex justify-between mb-2">
-                                <h3 class="text-white font-bold text-lg">${item.name}</h3>
-                                <button onclick="removeFromCart('${itemId}')" class="text-gray-500 hover:text-red-500 transition-colors">
+                                <h3 class="text-white font-bold text-lg">${esc(item.name)}</h3>
+                                <button onclick="removeFromCart(${idArg})" class="text-gray-500 hover:text-red-500 transition-colors">
                                     <i data-lucide="trash-2" class="w-5 h-5"></i>
                                 </button>
                             </div>
                             <div class="flex justify-between items-end">
                                 <div class="flex items-center gap-3 bg-black/20 rounded-lg p-1">
-                                    <button onclick="updateDetails('${itemId}', ${qty - 1})" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition-all">-</button>
+                                    <button onclick="updateDetails(${idArg}, ${qty - 1})" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition-all">-</button>
                                     <span class="text-white font-mono font-bold w-4 text-center">${qty}</span>
-                                    <button onclick="updateDetails('${itemId}', ${qty + 1})" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition-all">+</button>
+                                    <button onclick="updateDetails(${idArg}, ${qty + 1})" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition-all">+</button>
                                 </div>
                                 <span class="text-[#d2670e] font-mono font-bold text-lg">INR ${itemTotal.toFixed(2)}</span>
                             </div>
