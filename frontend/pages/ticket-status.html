@@ -54,6 +54,8 @@
     <div id="footer-container"></div>
 
     <script>
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
         function statusColor(status) {
             const s = String(status || '').toLowerCase();
             if (s.includes('close') || s.includes('resolved')) return 'bg-green-500/20 text-green-300 border-green-500/30';
@@ -86,11 +88,11 @@
                 list.innerHTML = filtered.map(t => `
                     <div class="iphone-glass p-6 rounded-2xl border border-white/10">
                         <div class="flex flex-wrap justify-between gap-3 mb-3">
-                            <h3 class="font-black text-lg">#${t.id} • ${t.subject || 'Support Request'}</h3>
-                            <span class="px-3 py-1 border rounded-full text-xs uppercase tracking-wider ${statusColor(t.status)}">${t.status || 'open'}</span>
+                            <h3 class="font-black text-lg">#${esc(t.id)} • ${esc(t.subject || 'Support Request')}</h3>
+                            <span class="px-3 py-1 border rounded-full text-xs uppercase tracking-wider ${statusColor(t.status)}">${esc(t.status || 'open')}</span>
                         </div>
-                        <p class="text-sm text-white/60 mb-2">Priority: ${(t.priority || 'medium').toUpperCase()} • ${t.userEmail || 'N/A'}</p>
-                        <p class="text-white/80">${t.message || ''}</p>
+                        <p class="text-sm text-white/60 mb-2">Priority: ${esc((t.priority || 'medium').toUpperCase())} • ${esc(t.userEmail || 'N/A')}</p>
+                        <p class="text-white/80">${esc(t.message || '')}</p>
                     </div>
                 `).join('');
             } catch (err) {

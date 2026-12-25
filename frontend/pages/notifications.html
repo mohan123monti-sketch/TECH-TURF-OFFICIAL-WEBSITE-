@@ -56,12 +56,14 @@
     <div id="footer-container"></div>
 
     <script>
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
         function item(type, title, body, ts = '') {
             return `
                 <article class="iphone-glass p-5 rounded-2xl border border-white/10">
-                    <p class="text-[10px] uppercase tracking-widest text-white/50 mb-2">${type}${ts ? ` • ${ts}` : ''}</p>
-                    <h3 class="font-black uppercase tracking-tight mb-2">${title}</h3>
-                    <p class="text-sm text-white/60">${body}</p>
+                    <p class="text-[10px] uppercase tracking-widest text-white/50 mb-2">${esc(type)}${ts ? ` • ${esc(ts)}` : ''}</p>
+                    <h3 class="font-black uppercase tracking-tight mb-2">${esc(title)}</h3>
+                    <p class="text-sm text-white/60">${esc(body)}</p>
                 </article>
             `;
         }

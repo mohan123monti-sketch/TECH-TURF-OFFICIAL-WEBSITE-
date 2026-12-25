@@ -204,6 +204,8 @@
             }
         }
 
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
         function renderOrderDetails(order) {
             // Order ID
             document.getElementById('order-id').textContent = order.orderCode || order._id?.substring(0, 12) || 'N/A';
@@ -236,8 +238,8 @@
             itemsContainer.innerHTML = (items.length > 0 ? items : []).map(item => `
                 <div class="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-white/5">
                     <div class="flex-grow">
-                        <p class="text-white font-semibold">${item.name || 'Unknown Item'}</p>
-                        <p class="text-gray-400 text-sm">Qty: ${item.qty || 1}</p>
+                        <p class="text-white font-semibold">${esc(item.name || 'Unknown Item')}</p>
+                        <p class="text-gray-400 text-sm">Qty: ${esc(item.qty || 1)}</p>
                     </div>
                     <p class="text-[#d2670e] font-mono font-bold text-lg">₹${(item.price * (item.qty || 1)).toFixed(2)}</p>
                 </div>
@@ -254,27 +256,27 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Recipient</p>
-                        <p class="text-white">${addr.name || `${addr.firstName || ''} ${addr.lastName || ''}`.trim() || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.name || `${addr.firstName || ''} ${addr.lastName || ''}`.trim() || 'N/A')}</p>
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Phone</p>
-                        <p class="text-white">${addr.phone || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.phone || 'N/A')}</p>
                     </div>
                     <div class="md:col-span-2">
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Address</p>
-                        <p class="text-white">${addr.address || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.address || 'N/A')}</p>
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">City</p>
-                        <p class="text-white">${addr.city || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.city || 'N/A')}</p>
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">State</p>
-                        <p class="text-white">${addr.state || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.state || 'N/A')}</p>
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Postal Code</p>
-                        <p class="text-white">${addr.postalCode || 'N/A'}</p>
+                        <p class="text-white">${esc(addr.postalCode || 'N/A')}</p>
                     </div>
                 </div>
             `;

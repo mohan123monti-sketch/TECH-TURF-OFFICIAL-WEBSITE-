@@ -175,7 +175,7 @@
 
         async function fetchPost(id) {
             try {
-                const response = await fetch(`${window.API_BASE_URL}/blog/${id}`);
+                const response = await fetch(`${window.API_BASE_URL}/blog/${encodeURIComponent(id)}`);
                 if (!response.ok) throw new Error('Post not found');
 
                 const post = await response.json();
