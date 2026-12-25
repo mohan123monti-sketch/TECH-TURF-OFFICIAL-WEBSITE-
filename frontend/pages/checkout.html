@@ -264,6 +264,7 @@
 
             function initSummary() {
                 const list = document.getElementById('order-items-list');
+                list.innerHTML = ''; // drawn again after a promo code
                 let subtotal = 0;
 
                 cart.forEach(item => {
