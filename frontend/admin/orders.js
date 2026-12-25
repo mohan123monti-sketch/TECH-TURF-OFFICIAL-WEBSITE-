@@ -89,7 +89,7 @@ function renderOrders() {
                 <td class="p-4 font-bold">₹${totalPrice.toFixed(2)}</td>
                 <td class="p-4">
                     <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusColors[displayStatus] || statusColors['Pending']}">
-                        ${displayStatus}
+                        ${escHtml(displayStatus)}
                     </span>
                 </td>
                 <td class="p-4 text-right space-x-2">
@@ -191,7 +191,7 @@ function viewOrder(orderId) {
                     </div>
                     <div>
                         <p class="font-bold text-white">${escHtml(item.name)}</p>
-                        <p class="text-xs text-gray-400">Qty: ${item.qty || item.quantity || 1}</p>
+                        <p class="text-xs text-gray-400">Qty: ${escHtml(item.qty || item.quantity || 1)}</p>
                     </div>
                 </div>
                 <p class="font-mono text-orange-400">₹${(Number(item.price || 0) * (item.qty || item.quantity || 1)).toFixed(2)}</p>

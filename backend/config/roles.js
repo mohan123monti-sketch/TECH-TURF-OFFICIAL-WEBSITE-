@@ -17,7 +17,10 @@ export const PRIVILEGED_ROLES = ['admin', 'superadmin'];
 export const STAFF_PERMISSIONS = {
     content_manager: ['content'],
     product_manager: ['products'],
-    support_agent: ['support']
+    support_agent: ['support'],
+    // Requests from the Workspace app (config/workspace-link.js). Left out of ROLES on purpose:
+    // it belongs to the server-to-server key and can't be given to a person.
+    workspace: ['content', 'products', 'support']
 };
 
 /** Account statuses that may not sign in or use the API. */

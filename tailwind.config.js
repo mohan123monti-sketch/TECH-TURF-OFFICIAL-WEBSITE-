@@ -14,6 +14,8 @@ module.exports = {
     './frontend/src/js/**/*.js',
     './frontend/admin/**/*.js'
   ],
+  // Only admin scripts use these, and a build inside frontend/ does not read admin scripts.
+  safelist: ['w-2', 'opacity-60'],
   theme: {
     extend: {},
   },

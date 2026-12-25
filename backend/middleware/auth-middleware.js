@@ -2,12 +2,22 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { JWT_SECRET } from '../config/security.js';
 import { isPrivileged, hasPermission, isBlockedStatus } from '../config/roles.js';
+import { isWorkspaceKey, isWorkspaceArea, workspaceUser, logWorkspaceChange } from '../config/workspace-link.js';
 dotenv.config();
 
 
 class AuthError extends Error {
     constructor(status, message) { super(message); this.status = status; }
 }
+
+/** The Workspace app signs in with a shared key instead of a user's token (config/workspace-link.js). */
+const loadWorkspaceUser = (req) => {
+    if (!isWorkspaceKey(req.headers['x-workspace-key'])) throw new AuthError(401, 'The Workspace key is missing or wrong.');
+    if (!isWorkspaceArea(req.originalUrl)) throw new AuthError(403, 'The Workspace key does not give access to this.');
+    req.user = workspaceUser(req);
+    logWorkspaceChange(req);
+    return true;
+};
 
 /**
  * Reads the Bearer token and loads the user from the database.
@@ -20,6 +30,8 @@ class AuthError extends Error {
  * Throws AuthError for a bad token, a deleted account or a suspended account.
  */
 const loadUserFromToken = async (req) => {
+    if (req.headers['x-workspace-key'] !== undefined) return loadWorkspaceUser(req);
+
     const header = req.headers.authorization || '';
     if (!header.startsWith('Bearer ')) return false;
     const token = header.slice(7).trim();

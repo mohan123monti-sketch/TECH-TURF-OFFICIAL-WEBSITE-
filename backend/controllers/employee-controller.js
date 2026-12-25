@@ -1,5 +1,5 @@
 import fs from 'fs';
-import path from 'path';
+import { uploadFilePath } from '../config/uploads.js';
 
 const normalizeImageUrl = (value) => {
     if (!value) return '';
@@ -9,11 +9,6 @@ const normalizeImageUrl = (value) => {
 const isLocalUploadUrl = (value) => {
     const normalized = normalizeImageUrl(value);
     return normalized.startsWith('/uploads/') || normalized.startsWith('uploads/');
-};
-
-const resolveLocalUploadPath = (value) => {
-    const normalized = normalizeImageUrl(value).replace(/^\//, '');
-    return normalized ? path.resolve(process.cwd(), normalized) : '';
 };
 // EMPLOYEE CONTROLLER
 
@@ -143,7 +138,7 @@ export const deleteEmployee = async (req, res) => {
         }
 
         if (isLocalUploadUrl(employee.profile_image)) {
-            const filePath = resolveLocalUploadPath(employee.profile_image);
+            const filePath = uploadFilePath(employee.profile_image);
             if (filePath && fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }

@@ -228,7 +228,7 @@
                 ${x.img
                     ? `<div class="tt-card-media" style="margin-bottom:1.25rem;border-radius:1.5rem"><img src="${esc(x.img)}" alt="${esc(x.title)} illustration" loading="lazy" width="800" height="500"></div>`
                     : `<div class="w-12 h-12 rounded-2xl iphone-glass flex items-center justify-center border border-white/10 mb-6"><i data-lucide="${x.icon}" class="w-5 h-5 text-white"></i></div>`}
-                <h3 class="text-lg font-black text-white uppercase tracking-tight mb-2">${esc(x.title)}</h3>
+                <h3 class="text-lg font-black text-white uppercase tracking-tight mb-2">${x.step ? `<span>${x.step}. </span>` : ''}${esc(x.title)}</h3>
                 <p class="text-gray-400 text-sm leading-relaxed">${esc(x.text)}</p>
             </article>`;
 
@@ -249,7 +249,8 @@
             DOMAINS = list;
             renderDomains();
         });
-        document.getElementById('process').innerHTML = PROCESS.map((p, i) => card({ ...p, title: `${i + 1}. ${p.title}` }, i)).join('');
+        // The number has its own element, so staff can change a step's name as page text.
+        document.getElementById('process').innerHTML = PROCESS.map((p, i) => card({ ...p, step: i + 1 }, i)).join('');
         document.getElementById('benefits').innerHTML = BENEFITS.map(card).join('');
         document.getElementById('durations').innerHTML = DURATIONS.map(d => `
             <div class="flex items-baseline justify-between gap-4 border-b border-white/5 pb-4">

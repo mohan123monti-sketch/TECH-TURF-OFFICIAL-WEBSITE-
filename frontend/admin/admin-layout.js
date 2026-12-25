@@ -42,15 +42,15 @@ window.API_BASE_URL = API_BASE_URL;
 // --- Toast Notification System (Made global for module scripts) ---
 window.showToast = function (message, type = 'info') {
     const toast = document.createElement('div');
-    const typeClasses = {
-        'success': 'border-green-500/50',
-        'error': 'border-red-500/50',
-        'info': 'border-blue-500/50'
-    };
-    const borderClass = typeClasses[type] || typeClasses['info'];
+    const edgeColors = { success: '#22c55e', error: '#ef4444', info: '#3b82f6' };
 
-    toast.className = `fixed bottom-5 right-5 px-6 py-3 rounded-full iphone-glass shadow-2xl text-white text-sm font-semibold border ${borderClass} transition-all duration-300 opacity-0 z-[90] translate-y-4`;
+    toast.className = 'fixed px-6 py-3 rounded-full iphone-glass shadow-2xl text-white text-sm font-semibold border transition-all duration-300';
     toast.textContent = message;
+    // Set here because the built stylesheet has no classes for these, which left the message below the screen.
+    Object.assign(toast.style, {
+        right: '20px', bottom: '20px', zIndex: '9999', maxWidth: 'calc(100vw - 40px)',
+        borderColor: edgeColors[type] || edgeColors.info, opacity: '0', transform: 'translateY(16px)'
+    });
 
     document.body.appendChild(toast);
 
@@ -68,7 +68,7 @@ window.showToast = function (message, type = 'info') {
     }, 3000);
 }
 
-window.showMessage = window.showToast;
+window.showMessage = (type, message) => window.showToast(message, type); // same order as on the public pages
 window.getAuthToken = function () {
     return localStorage.getItem('tt_token') || localStorage.getItem('token');
 };

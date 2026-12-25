@@ -1,5 +1,5 @@
 import fs from 'fs';
-import path from 'path';
+import { uploadFilePath } from '../config/uploads.js';
 
 const normalizeImageUrl = (value) => {
     if (!value) return '';
@@ -9,11 +9,6 @@ const normalizeImageUrl = (value) => {
 const isLocalUploadUrl = (value) => {
     const normalized = normalizeImageUrl(value);
     return normalized.startsWith('/uploads/') || normalized.startsWith('uploads/');
-};
-
-const resolveLocalUploadPath = (value) => {
-    const normalized = normalizeImageUrl(value).replace(/^\//, '');
-    return normalized ? path.resolve(process.cwd(), normalized) : '';
 };
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -914,7 +909,7 @@ export const deleteUser = async (req, res) => {
         if (denied) return res.status(403).json({ message: denied });
 
         if (isLocalUploadUrl(user.avatar)) {
-            const filePath = resolveLocalUploadPath(user.avatar);
+            const filePath = uploadFilePath(user.avatar);
             if (filePath && fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }

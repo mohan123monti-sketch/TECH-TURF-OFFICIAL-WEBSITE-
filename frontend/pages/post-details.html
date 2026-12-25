@@ -194,11 +194,14 @@
             const section = window.ttBlogSectionFor ? window.ttBlogSectionFor(post.category) : null;
             document.getElementById('post-category').textContent = section ? section.label : (post.category || 'Announcement');
             if (section) document.getElementById('post-back').href = `/pages/blog.html?category=${section.key}`;
-            document.getElementById('post-date').textContent = new Date(post.createdAt).toLocaleDateString(undefined, {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
+            const date = new Date(String(post.created_at || '').replace(' ', 'T'));
+            if (!isNaN(date)) {
+                document.getElementById('post-date').textContent = date.toLocaleDateString('en-IN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
 
             const image = document.getElementById('post-image');
             image.src = post.imageUrl || '/public/images/space-bg.webp';
@@ -225,12 +228,12 @@
             }
 
             // Render Tags
-            const tagsContainer = document.getElementById('post-tags');
-            if (post.tags && post.tags.length > 0) {
-                tagsContainer.innerHTML = post.tags.map(tag => `
-                    <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-xs text-gray-400">#${tag}</span>
-                `).join('');
-            }
+            document.getElementById('post-tags').replaceChildren(...(post.tags || []).map(tag => {
+                const label = document.createElement('span');
+                label.className = 'px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-xs text-gray-400';
+                label.textContent = `#${tag}`;
+                return label;
+            }));
 
             if (window.lucide) lucide.createIcons();
             if (window.handleScrollReveal) window.handleScrollReveal();

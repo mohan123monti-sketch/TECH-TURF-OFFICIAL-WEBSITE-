@@ -1,3 +1,5 @@
+import { isWorkspaceKey } from '../config/workspace-link.js';
+
 /**
  * Minimal in-memory rate limiter (no extra dependency).
  *
@@ -32,6 +34,8 @@ export function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message = 'Too
 
     return function rateLimitMiddleware(req, res, next) {
         if (req.method === 'OPTIONS') return next();
+        // The whole team reaches the API from the Workspace server's one address. A wrong key is still counted.
+        if (isWorkspaceKey(req.headers['x-workspace-key'])) return next();
         const ip = clientIp(req);
         const now = Date.now();
 

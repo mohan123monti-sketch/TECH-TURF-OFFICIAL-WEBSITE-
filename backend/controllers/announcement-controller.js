@@ -1,8 +1,18 @@
 
+import { hasPermission } from '../config/roles.js';
+
+/** Whether visitors may see it: Active, and between its dates (an empty date is no limit, an unreadable one hides it). */
+export const isPublicAnnouncement = (a, now = new Date()) =>
+    String(a.status).toLowerCase() === 'active'
+    && (!a.startDate || new Date(a.startDate) <= now)
+    && (!a.endDate || new Date(a.endDate) >= now);
+
+/** Staff who edit content get every announcement, everyone else only the public ones. */
 export const getAllAnnouncements = async (req, res) => {
     try {
         const announcements = await req.db.all('SELECT * FROM announcements ORDER BY created_at DESC');
-        res.json(announcements);
+        const isEditor = hasPermission(req.user?.role, 'content');
+        res.json(isEditor ? announcements : announcements.filter(a => isPublicAnnouncement(a)));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -17,7 +27,7 @@ export const createAnnouncement = async (req, res) => {
         );
         const newAnnouncement = await req.db.get('SELECT * FROM announcements WHERE id = ?', [result.lastID]);
 
-        if (notifyUsers) {
+        if (notifyUsers && isPublicAnnouncement(newAnnouncement)) { // goes to every open page, visitors included
             req.app.get('io')?.emit('announcement:new', newAnnouncement);
         }
 
@@ -48,7 +58,7 @@ export const updateAnnouncement = async (req, res) => {
         );
         const updated = await req.db.get('SELECT * FROM announcements WHERE id = ?', [req.params.id]);
 
-        if (notifyUsers) {
+        if (notifyUsers && updated && isPublicAnnouncement(updated)) {
             req.app.get('io')?.emit('announcement:updated', updated);
         }
 

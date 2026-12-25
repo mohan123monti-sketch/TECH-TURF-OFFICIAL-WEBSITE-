@@ -6,6 +6,7 @@ import { Server } from 'socket.io';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase } from './config/database.js';
+import { UPLOADS_DIR } from './config/uploads.js';
 import { errorHandler, notFound, hideServerErrors } from './middleware/error-handler.js';
 import { protect, adminOnly } from './middleware/auth-middleware.js';
 import { rateLimit } from './middleware/rate-limit.js';
@@ -31,6 +32,7 @@ import adminIntegrationRoutes from './routes/admin-integration-routes.js';
 import announcementRoutes from './routes/announcement-routes.js';
 import contentRoutes from './routes/content-routes.js';
 import siteRoutes from './routes/site-routes.js';
+import pageTextRoutes from './routes/page-text-routes.js';
 import adminOverviewRoutes from './routes/admin-overview-routes.js';
 
 dotenv.config();
@@ -146,6 +148,7 @@ app.use('/api/system', ...adminArea, systemRoutes);
 app.use('/api/attendance', ...adminArea, attendanceRoutes);
 app.use('/api/transactions', ...adminArea, transactionRoutes);
 app.use('/api/site', siteRoutes); // Projects, internships, careers (public read, staff edit)
+app.use('/api/page-text', pageTextRoutes); // Text, images and links on the pages (public read, staff edit)
 app.use('/api/admin/overview', protect, adminOnly, adminOverviewRoutes); // Admin dashboard numbers
 app.use('/api/stats', statsRoutes);
 app.use('/api/admin/stats', statsRoutes); // Map for frontend dashboard compatibility
@@ -160,7 +163,7 @@ app.use('/api/content', contentRoutes); // CMS content routes
 app.use('/uploads', (req, res, next) => {
     res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
     next();
-}, express.static('uploads'));
+}, express.static(UPLOADS_DIR));
 
 if (SHOULD_SERVE_FRONTEND && !process.env.VERCEL) {
     app.use(express.static(FRONTEND_ROOT));
