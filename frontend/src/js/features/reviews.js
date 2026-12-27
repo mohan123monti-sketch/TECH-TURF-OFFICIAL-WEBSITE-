@@ -1,6 +1,8 @@
 // Product Reviews Component
 // Usage: Include on product details page
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 class ProductReviews {
     constructor(productId) {
         this.productId = productId;
@@ -133,14 +135,14 @@ class ProductReviews {
                 <div class="flex items-start justify-between mb-3">
                     <div>
                         <div class="flex items-center gap-3 mb-2">
-                            <span class="font-bold text-white">${review.user?.username || 'Anonymous'}</span>
+                            <span class="font-bold text-white">${esc(review.user?.username || 'Anonymous')}</span>
                             ${review.verified ? '<span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded">Verified Purchase</span>' : ''}
                         </div>
                         <div class="text-yellow-500">${this.renderStars(review.rating)}</div>
                     </div>
                     <span class="text-gray-400 text-sm">${new Date(review.createdAt).toLocaleDateString()}</span>
                 </div>
-                <p class="text-gray-300 mb-3">${review.comment}</p>
+                <p class="text-gray-300 mb-3">${esc(review.comment)}</p>
                 <button class="text-gray-400 text-sm hover:text-white transition-colors" onclick="this.closest('.reviews-section').dispatchEvent(new CustomEvent('helpful', {detail: '${review._id}'}))">
                     👍 Helpful (${review.helpful || 0})
                 </button>

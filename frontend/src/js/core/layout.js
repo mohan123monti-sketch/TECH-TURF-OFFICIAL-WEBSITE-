@@ -79,15 +79,6 @@ if (/\/(account|dashboard|orders)\.html$/.test(location.pathname) && localStorag
     ensureSocketIo();
 }
 
-// Initialize Dynamic CMS Content Fetcher
-function ensureDynamicContent() {
-    const script = document.createElement('script');
-    script.src = '/src/js/core/dynamic-content.js';
-    script.defer = true;
-    document.head.appendChild(script);
-}
-ensureDynamicContent();
-
 // --- 1. Global Message Handler (Toast) ---
 function showMessage(type, message) {
     let container = document.getElementById('message-container');
@@ -123,7 +114,7 @@ function showMessage(type, message) {
     const msgHTML = `
            <div id="${id}" class="flex items-center p-4 rounded-xl shadow-lg ${color} text-white transition-all duration-300 transform translate-x-full opacity-0 pointer-events-auto">
                <i data-lucide="${icon}" class="w-5 h-5 mr-3 flex-shrink-0"></i>
-               <span>${message}</span>
+               <span></span>
                <button onclick="document.getElementById('${id}').remove()" class="ml-auto text-white/70 hover:text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
                </button>
@@ -132,6 +123,7 @@ function showMessage(type, message) {
 
     container.insertAdjacentHTML('beforeend', msgHTML);
     const msgElement = document.getElementById(id);
+    msgElement.querySelector('span').textContent = message; // plain text: it can hold what a visitor typed
 
     if (window.lucide) lucide.createIcons();
 
@@ -1197,8 +1189,10 @@ const TT_SOCIAL_ICONS = {
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
 };
 
+const ttSocialBoxes = new Map(); // container -> variant, so edited links can be drawn again
 function ttRenderSocialLinks(container, variant = 'icon') {
     if (!container) return;
+    ttSocialBoxes.set(container, variant);
     const links = TT_SOCIAL_LINKS.filter(l => l.href || l.alwaysShow);
     container.innerHTML = links.map(l => {
         const external = /^https?:/.test(l.href);
@@ -1860,6 +1854,154 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (window.lucide) lucide.createIcons();
 });
+
+// --- 8. TEXT, IMAGES AND LINKS EDITED BY STAFF ---
+// Staff change page text in the Workspace (Website Manager > Page text). The pages keep their
+// original text; the changes come from GET /api/page-text/<page> as { kind, from, to } and are
+// swapped in here, also in cards that a page's own script adds later. The last known changes are
+// kept in localStorage, so a returning visitor sees the new text from the first frame.
+// Values are only ever set as plain text or as checked addresses, never as HTML.
+(function ttPageText() {
+    const file = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '');
+    const page = file === 'about' ? 'site' : file; // About Us has its own editor; it still gets the header and footer
+    const cacheKey = (name) => `tt_page_text:${name}`;
+    const SKIP = 'script,style,noscript,template,textarea,svg,title,[contenteditable]';
+    const CHROME = '#header-container,#footer-container';
+    const isSafe = (v) => /^(https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i.test(v);
+    const collapse = (v) => v.replace(/\s+/g, ' ').trim();
+    const withOrigin = (v) => (v.startsWith('/uploads/') ? new URL(window.API_BASE_URL, location.href).origin + v : v);
+
+    let edits = { page: new Map(), site: new Map() }; // 'kind|from' -> to
+    let observer = null;
+    const shownText = new WeakMap();  // text node -> { orig, shown }
+    const shownAttr = new WeakMap();  // element   -> { orig, shown } (src of an image, href of a link)
+
+    // Contact links: `used` is every address a link has had on this page, newest last.
+    const social = new Map(TT_SOCIAL_LINKS.map((l) => [l.id, { link: l, orig: l.href, used: [l.href].filter(Boolean) }]));
+    const asText = (href) => {
+        if (/^mailto:/i.test(href)) return href.slice(7).split('?')[0];
+        if (/^tel:/i.test(href)) return href.slice(4).replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3');
+        return '';
+    };
+    const swapContactText = (text) => {
+        for (const { link, used } of social.values()) {
+            const now = asText(link.href);
+            if (!now) continue;
+            for (const old of used) {
+                const before = asText(old);
+                if (before && before !== now && text.includes(before)) text = text.split(before).join(now);
+            }
+        }
+        return text;
+    };
+    const swapContactLink = (href) => {
+        for (const { link, used } of social.values()) {
+            if (!link.href) continue;
+            for (const old of used) {
+                if (old === link.href) continue;
+                if (href === old) return link.href;
+                if (href.startsWith(`${old}?`)) return link.href + (link.href.includes('?') ? '&' : '?') + href.slice(old.length + 1);
+            }
+        }
+        return href;
+    };
+
+    const editFor = (kind, from, el) => (el.closest(CHROME) ? edits.site : edits.page).get(`${kind}|${from}`);
+
+    function fixText(node) {
+        const parent = node.parentElement;
+        if (!parent || !node.data.trim() || parent.closest(SKIP)) return;
+        const known = shownText.get(node);
+        const orig = known && known.shown === node.data ? known.orig : node.data;
+        const to = editFor('text', collapse(orig), parent);
+        const next = to === undefined ? swapContactText(orig) : orig.match(/^\s*/)[0] + to + orig.match(/\s*$/)[0];
+        if (next === node.data) return;
+        shownText.set(node, { orig, shown: next });
+        node.data = next;
+    }
+
+    function fixAddress(el) {
+        const name = el.tagName === 'IMG' ? 'src' : 'href';
+        const now = el.getAttribute(name);
+        if (!now) return;
+        const known = shownAttr.get(el);
+        const orig = known && known.shown === now ? known.orig : now;
+        const to = editFor(name === 'src' ? 'image' : 'link', orig, el);
+        const next = to !== undefined && isSafe(to) ? withOrigin(to) : (name === 'href' ? swapContactLink(orig) : orig);
+        if (next === now) return;
+        shownAttr.set(el, { orig, shown: next });
+        el.setAttribute(name, next);
+    }
+
+    function scan(node) {
+        if (node.nodeType === 3) { fixText(node); return; }
+        if (node.nodeType !== 1 || node.matches('script,style')) return;
+        if (node.matches('img,a')) fixAddress(node);
+        node.querySelectorAll('img,a').forEach(fixAddress);
+        const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const list = [];
+        while (texts.nextNode()) list.push(texts.currentNode);
+        list.forEach(fixText);
+    }
+
+    function applySocial() {
+        let changed = false;
+        for (const [id, entry] of social) {
+            const to = edits.site.get(`social|${id}`);
+            const next = to === undefined || (to && !isSafe(to)) ? entry.orig : to;
+            if (next === entry.link.href) continue;
+            entry.link.href = next;
+            entry.used = entry.used.filter((v) => v !== next).concat(next || []);
+            changed = true;
+        }
+        if (!changed) return;
+        ttSocialBoxes.forEach((variant, box) => { if (box.isConnected) ttRenderSocialLinks(box, variant); });
+        if (document.readyState === 'complete' || document.getElementById('tt-whatsapp')) {
+            document.getElementById('tt-whatsapp')?.remove();
+            if (!isAuthRoute()) initWhatsAppButton();
+        }
+    }
+
+    function apply(next) {
+        const asMap = (items) => new Map((Array.isArray(items) ? items : []).map((e) => [`${e.kind}|${e.from}`, String(e.to)]));
+        edits = { page: asMap(next.page), site: asMap(next.site) };
+        applySocial();
+        // Pages without changes (most of them) don't need watching at all.
+        if (!observer && !edits.page.size && !edits.site.size) return;
+        scan(document.documentElement);
+        if (observer) return;
+        observer = new MutationObserver((list) => {
+            for (const m of list) {
+                if (m.type === 'characterData') fixText(m.target);
+                else if (m.type === 'attributes') { if (m.target.matches('img,a')) fixAddress(m.target); }
+                else m.addedNodes.forEach(scan);
+            }
+        });
+        observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['src', 'href'] });
+    }
+
+    const readCache = (name) => { try { return JSON.parse(localStorage.getItem(cacheKey(name))) || []; } catch { return []; } };
+    const writeCache = (name, items) => {
+        try {
+            if (items.length) localStorage.setItem(cacheKey(name), JSON.stringify(items));
+            else localStorage.removeItem(cacheKey(name));
+        } catch { /* storage is full or blocked: the text just arrives a moment later */ }
+    };
+
+    const cached = { page: page === 'site' ? [] : readCache(page), site: readCache('site') };
+    apply(cached);
+    fetch(`${window.API_BASE_URL}/page-text/${encodeURIComponent(page)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+            if (!data || !Array.isArray(data.page) || !Array.isArray(data.site)) return;
+            const fresh = { page: page === 'site' ? [] : data.page, site: data.site };
+            if (JSON.stringify(fresh) === JSON.stringify(cached)) return;
+            if (page !== 'site') writeCache(page, fresh.page);
+            writeCache('site', fresh.site);
+            apply(fresh);
+        })
+        .catch(() => { /* the server can't be reached: keep what is on the page */ });
+})();
 
 // Build the header and footer as soon as this (deferred) script runs rather than waiting for
 // DOMContentLoaded, so they are part of the page's very first frame. Together with

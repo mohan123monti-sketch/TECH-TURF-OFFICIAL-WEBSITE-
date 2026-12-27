@@ -4,7 +4,7 @@
   "outputDirectory": "frontend",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{backend/**,frontend/src/js/data/**}"
+      "includeFiles": "{backend/**,frontend/index.html,frontend/pages/**,frontend/src/js/core/layout.js,frontend/src/js/data/**}"
     }
   },
   "rewrites": [

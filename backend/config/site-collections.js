@@ -76,7 +76,7 @@ export const slugify = (value) => String(value || '')
     .toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 
-const isSafeLink = (v) => /^(https?:\/\/|\/(?!\/)|#|mailto:)/i.test(v);
+export const isSafeLink = (v) => /^(https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i.test(v);
 
 // Returns { data } with only known, cleaned fields, or { error }.
 export function cleanEntry(collection, input) {
@@ -123,13 +123,18 @@ export async function uniqueSlug(db, collection, wanted, exceptId = null) {
     return slug;
 }
 
-// Read the starting content from the site's own data file (window.TT_… = [...]).
+// What one of the website's data files (frontend/src/js/data) puts on `window`.
+export function readDataFile(file) {
+    const code = fs.readFileSync(path.join(DATA_DIR, file), 'utf8');
+    const sandbox = { window: {} };
+    vm.runInNewContext(code, sandbox, { timeout: 1000 });
+    return sandbox.window;
+}
+
+// The starting content, from the site's own data file (window.TT_… = [...]).
 function readSeed(def) {
     try {
-        const code = fs.readFileSync(path.join(DATA_DIR, def.seedFile), 'utf8');
-        const sandbox = { window: {} };
-        vm.runInNewContext(code, sandbox, { timeout: 1000 });
-        const list = sandbox.window[def.seedGlobal];
+        const list = readDataFile(def.seedFile)[def.seedGlobal];
         return Array.isArray(list) ? list : [];
     } catch (error) {
         console.warn(`[site] Could not read starting content from ${def.seedFile}: ${error.message}`);

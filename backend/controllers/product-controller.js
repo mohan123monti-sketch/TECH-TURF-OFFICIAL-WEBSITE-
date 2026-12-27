@@ -1,6 +1,6 @@
 
 import fs from 'fs';
-import path from 'path';
+import { uploadFilePath } from '../config/uploads.js';
 
 const normalizeImageUrl = (value) => {
     if (!value) return '';
@@ -10,11 +10,6 @@ const normalizeImageUrl = (value) => {
 const isLocalUploadUrl = (value) => {
     const normalized = normalizeImageUrl(value);
     return normalized.startsWith('/uploads/') || normalized.startsWith('uploads/');
-};
-
-const resolveUploadFilePath = (value) => {
-    const normalized = normalizeImageUrl(value).replace(/^\//, '');
-    return normalized ? path.resolve(process.cwd(), normalized) : '';
 };
 
 const serializeProduct = (product) => ({
@@ -81,7 +76,7 @@ export const deleteProduct = async (req, res) => {
 
         const imageUrl = normalizeImageUrl(product.image_url);
         if (isLocalUploadUrl(imageUrl)) {
-            const filePath = resolveUploadFilePath(imageUrl);
+            const filePath = uploadFilePath(imageUrl);
             if (filePath && fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }

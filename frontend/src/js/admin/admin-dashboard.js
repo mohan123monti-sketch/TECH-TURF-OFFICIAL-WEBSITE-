@@ -9,6 +9,7 @@ let currentEditingProduct = null;
 let currentEditingPromo = null;
 let currentOrdersCache = [];
 let ordersReadOnlyMode = false;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function fetchOrdersWithFallback(token) {
     const adminResponse = await fetch(`${API_BASE}/orders`, {
@@ -258,7 +259,7 @@ function loadRecentOrders(orders) {
         row.className = 'border-b hover:bg-gray-50';
         row.innerHTML = `
             <td class="py-3 px-4 text-sm">${shortOrderId}</td>
-            <td class="py-3 px-4 text-sm">${order.user?.email || 'Guest'}</td>
+            <td class="py-3 px-4 text-sm">${esc(order.user?.email || 'Guest')}</td>
             <td class="py-3 px-4 text-sm">INR ${orderTotal.toFixed(0)}</td>
             <td class="py-3 px-4">
                 <span class="status-${order.status?.toLowerCase() || 'pending'}">
@@ -333,14 +334,14 @@ async function loadOrders() {
 
             row.innerHTML = `
                 <td class="py-3 px-4 text-sm">${shortOrderId}</td>
-                <td class="py-3 px-4 text-sm">${customerEmail}</td>
+                <td class="py-3 px-4 text-sm">${esc(customerEmail)}</td>
                 <td class="py-3 px-4 text-sm">INR ${orderTotal.toFixed(0)}</td>
                 <td class="py-3 px-4">
                     <span class="status-${order.status?.toLowerCase() || 'pending'}">
                         ${order.status || 'Pending'}
                     </span>
                 </td>
-                <td class="py-3 px-4 text-sm">${order.paymentMethod || 'COD'}</td>
+                <td class="py-3 px-4 text-sm">${esc(order.paymentMethod || 'COD')}</td>
                 <td class="py-3 px-4">
                     ${actionsHtml}
                 </td>

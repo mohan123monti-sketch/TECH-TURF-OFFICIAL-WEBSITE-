@@ -1,7 +1,7 @@
 /**
  * Admin editor for the public About Us page (/pages/about.html).
  *
- * The page's built-in text lives in /src/js/pages/about-content.js (TT_ABOUT_DEFAULTS).
+ * The page's built-in text and this form's fields live in /src/js/data/about-data.js.
  * This editor loads the saved version (GET /api/content/about), shows a form per section and
  * saves the whole page with PUT /api/content/about. The About page merges it over the defaults.
  */
@@ -9,168 +9,7 @@
     'use strict';
 
     const PAGE_ID = 'about';
-    const PARAS_HELP = 'Leave an empty line between paragraphs. Put **double stars** around words to make them bold.';
-
-    // Field types: text, textarea, paras (paragraph list), image, url, list (repeatable items).
-    const ICON_FIELD = { key: 'icon', label: 'Icon', type: 'icon' };
-    const SECTIONS = [
-        {
-            id: 'hero', name: 'Top of page', icon: 'sparkles',
-            help: 'The large heading visitors see first.',
-            fields: [
-                { path: 'hero.chip', label: 'Small label above the heading', type: 'text' },
-                { row: [
-                    { path: 'hero.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'hero.title2', label: 'Heading, second line', type: 'text' }
-                ] },
-                { path: 'hero.tagline', label: 'Orange tagline', type: 'text' },
-                { path: 'hero.description', label: 'Introduction text', type: 'textarea', rows: 3 }
-            ]
-        },
-        {
-            id: 'intro', name: 'Introduction', icon: 'align-left',
-            help: 'The paragraphs and quick facts just below the heading.',
-            fields: [
-                { path: 'intro.paragraphs', label: 'Paragraphs', type: 'paras', rows: 7 },
-                { row: [
-                    { path: 'intro.highlight1', label: 'Bold statement, white part', type: 'text' },
-                    { path: 'intro.highlight2', label: 'Bold statement, orange part', type: 'text' }
-                ] },
-                { path: 'stats', label: 'Quick facts', type: 'list', addLabel: 'Add a fact', max: 8,
-                  titleOf: (s) => s.value || 'New fact', blank: { icon: '', value: '', label: '' },
-                  item: [ICON_FIELD, { key: 'value', label: 'Value (large text)', type: 'text' }, { key: 'label', label: 'Caption', type: 'text', wide: true }] }
-            ]
-        },
-        {
-            id: 'story', name: 'Our story', icon: 'book-open',
-            fields: [
-                { path: 'story.label', label: 'Section label', type: 'text' },
-                { row: [
-                    { path: 'story.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'story.title2', label: 'Heading, second line (faded)', type: 'text' }
-                ] },
-                { path: 'story.paragraphs', label: 'Story', type: 'paras', rows: 10 },
-                { path: 'story.closing', label: 'Closing line (bold)', type: 'text' }
-            ]
-        },
-        {
-            id: 'founder', name: 'Founder', icon: 'user-round',
-            help: 'The founder card and the leadership text beside it.',
-            fields: [
-                { row: [
-                    { path: 'founder.name', label: 'Founder name', type: 'text' },
-                    { path: 'founder.role', label: 'Role', type: 'text' }
-                ] },
-                { path: 'founder.photo', label: 'Photo', type: 'image', help: 'Square photos look best. Without a photo, the initials are shown.' },
-                { path: 'founder.linkedin', label: 'LinkedIn link (optional)', type: 'url' },
-                { path: 'founder.text', label: 'Text on the card', type: 'textarea', rows: 3 },
-                { path: 'leadership.label', label: 'Section label', type: 'text' },
-                { row: [
-                    { path: 'leadership.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'leadership.title2', label: 'Heading, second line (faded)', type: 'text' }
-                ] },
-                { path: 'leadership.paragraphs', label: 'Leadership text', type: 'paras', rows: 6 },
-                { path: 'leadership.philosophyLabel', label: 'Principles label', type: 'text' },
-                { path: 'leadership.principles', label: 'Leadership principles', type: 'list', addLabel: 'Add a principle', max: 6,
-                  titleOf: (p) => p.text || 'New principle', blank: { icon: '', text: '' },
-                  item: [ICON_FIELD, { key: 'text', label: 'Principle', type: 'text' }] },
-                { path: 'leadership.closing', label: 'Closing paragraph', type: 'textarea', rows: 3 }
-            ]
-        },
-        {
-            id: 'leaders', name: 'Core team', icon: 'users',
-            help: 'Team leads shown under the founder. While a name is empty the card says "Profile coming soon".',
-            fields: [
-                { path: 'leadership.teamLabel', label: 'Label above the cards', type: 'text' },
-                { path: 'leaders', label: 'Team leads', type: 'list', addLabel: 'Add a person', max: 12,
-                  titleOf: (l) => l.name || l.role || 'New person', blank: { role: '', badge: '', name: '', photo: '', linkedin: '', text: '' },
-                  item: [
-                      { key: 'name', label: 'Name', type: 'text' },
-                      { key: 'role', label: 'Role', type: 'text' },
-                      { key: 'photo', label: 'Photo', type: 'image', wide: true },
-                      { key: 'linkedin', label: 'LinkedIn link (optional)', type: 'url' },
-                      { key: 'badge', label: 'Letters shown without a name', type: 'text', maxlength: 3 },
-                      { key: 'text', label: 'Short description', type: 'textarea', rows: 2, wide: true }
-                  ] },
-                { path: 'team.label', label: 'Heading of the team profiles section', type: 'text',
-                  help: 'The profiles under this heading come from the team list in the admin panel. The section stays hidden while there are none.' }
-            ]
-        },
-        {
-            id: 'mission', name: 'Mission & vision', icon: 'target',
-            fields: [
-                { row: [
-                    { path: 'mission.title1', label: 'Mission heading, white part', type: 'text' },
-                    { path: 'mission.title2', label: 'Mission heading, faded part', type: 'text' }
-                ] },
-                { path: 'mission.paragraphs', label: 'Mission', type: 'paras', rows: 6 },
-                { row: [
-                    { path: 'vision.title1', label: 'Vision heading, white part', type: 'text' },
-                    { path: 'vision.title2', label: 'Vision heading, faded part', type: 'text' }
-                ] },
-                { path: 'vision.paragraphs', label: 'Vision', type: 'paras', rows: 6 }
-            ]
-        },
-        {
-            id: 'values', name: 'Core values', icon: 'shield-check',
-            help: 'Remove every value to hide this section.',
-            fields: [
-                { path: 'values.label', label: 'Section label', type: 'text' },
-                { row: [
-                    { path: 'values.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'values.title2', label: 'Heading, second line (faded)', type: 'text' }
-                ] },
-                { path: 'values.items', label: 'Values', type: 'list', addLabel: 'Add a value', max: 12,
-                  titleOf: (v) => v.title || 'New value', blank: { icon: '', title: '', text: '' },
-                  item: [ICON_FIELD, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Description', type: 'textarea', rows: 2, wide: true }] }
-            ]
-        },
-        {
-            id: 'philosophy', name: 'Philosophy', icon: 'lightbulb',
-            help: 'Remove every card to hide this section.',
-            fields: [
-                { path: 'philosophy.label', label: 'Section label', type: 'text' },
-                { row: [
-                    { path: 'philosophy.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'philosophy.title2', label: 'Heading, second line (orange)', type: 'text' }
-                ] },
-                { path: 'philosophy.subtitle', label: 'Line under the heading', type: 'text' },
-                { path: 'philosophy.items', label: 'Cards', type: 'list', addLabel: 'Add a card', max: 8,
-                  titleOf: (v) => v.title || 'New card', blank: { icon: '', title: '', text: '' },
-                  item: [ICON_FIELD, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Description', type: 'textarea', rows: 2, wide: true }] }
-            ]
-        },
-        {
-            id: 'journey', name: 'Journey', icon: 'milestone',
-            help: 'Milestones show in this order, top to bottom (oldest first). Remove them all to hide the section.',
-            fields: [
-                { path: 'journey.label', label: 'Section label', type: 'text' },
-                { row: [
-                    { path: 'journey.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'journey.title2', label: 'Heading, second line (faded)', type: 'text' }
-                ] },
-                { path: 'journey.items', label: 'Milestones', type: 'list', addLabel: 'Add a milestone', max: 30,
-                  titleOf: (j) => [j.year, j.title].filter(Boolean).join(' · ') || 'New milestone', blank: { year: '', title: '', text: '' },
-                  item: [{ key: 'year', label: 'Year', type: 'text' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Description', type: 'textarea', rows: 2, wide: true }] }
-            ]
-        },
-        {
-            id: 'cta', name: 'Closing section', icon: 'flag',
-            help: 'The last block, with the Contact Us and Join the Team buttons.',
-            fields: [
-                { row: [
-                    { path: 'cta.title1', label: 'Heading, first line', type: 'text' },
-                    { path: 'cta.title2', label: 'Heading, second line (faded)', type: 'text' }
-                ] },
-                { path: 'cta.paragraphs', label: 'Text', type: 'paras', rows: 6 },
-                { path: 'cta.footer', label: 'Orange line at the bottom', type: 'text' }
-            ]
-        }
-    ];
-
-    const ICON_SUGGESTIONS = ['sparkles', 'rocket', 'calendar', 'map-pin', 'layers', 'users', 'users-round', 'user-round', 'target', 'telescope',
-        'lightbulb', 'shield-check', 'award', 'search', 'cpu', 'heart-handshake', 'flame', 'infinity', 'flask-conical', 'compass', 'globe',
-        'briefcase', 'code', 'wrench', 'trophy', 'star', 'zap', 'leaf', 'brain', 'graduation-cap', 'building-2', 'handshake', 'heart', 'satellite'];
+    const { sections: SECTIONS, parasHelp: PARAS_HELP, icons: ICON_SUGGESTIONS } = window.TT_ABOUT_FORM; // src/js/data/about-data.js
 
     const esc = (v) => window.ttAdmin.esc(v);
     const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -179,6 +18,10 @@
         const keys = path.split('.');
         const last = keys.pop();
         keys.reduce((o, k) => (o[k] = o[k] || {}), obj)[last] = value;
+    };
+    const titleOf = ({ title }, item) => {
+        const parts = title.keys.map((k) => item[k]).filter(Boolean);
+        return (title.join ? parts.join(title.join) : parts[0]) || title.empty;
     };
     const fieldsOf = (section) => section.fields.flatMap((f) => f.row || [f]);
     const parseParas = (text) => String(text).split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
@@ -270,7 +113,7 @@
             <div class="ae-item">
                 <div class="ae-item-head">
                     <span class="tt-admin-chip">${i + 1}</span>
-                    <span class="ae-item-title">${esc(field.titleOf(item))}</span>
+                    <span class="ae-item-title">${esc(titleOf(field, item))}</span>
                     <button type="button" class="tt-admin-icon-btn" data-list="${field.path}" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Move up" aria-label="Move up"><i data-lucide="arrow-up" class="w-4 h-4"></i></button>
                     <button type="button" class="tt-admin-icon-btn" data-list="${field.path}" data-move="${i}" data-dir="1" ${i === n - 1 ? 'disabled' : ''} title="Move down" aria-label="Move down"><i data-lucide="arrow-down" class="w-4 h-4"></i></button>
                     <button type="button" class="tt-admin-icon-btn tt-admin-btn-danger" data-list="${field.path}" data-remove="${i}" title="Remove" aria-label="Remove"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -324,7 +167,7 @@
         if (card) {
             const m = path.match(/^(.*)\.(\d+)\.[^.]+$/);
             const field = m && findListField(m[1]);
-            if (field) card.querySelector('.ae-item-title').textContent = field.titleOf(getPath(content, `${m[1]}.${m[2]}`));
+            if (field) card.querySelector('.ae-item-title').textContent = titleOf(field, getPath(content, `${m[1]}.${m[2]}`));
         }
         updateStatus();
     }
@@ -371,7 +214,7 @@
             const list = getPath(content, btn.dataset.list);
             const i = Number(btn.dataset.remove);
             const field = findListField(btn.dataset.list);
-            if (!confirm(`Remove "${field.titleOf(list[i])}"?`)) return;
+            if (!confirm(`Remove "${titleOf(field, list[i])}"?`)) return;
             list.splice(i, 1);
             renderPanel();
             updateStatus();

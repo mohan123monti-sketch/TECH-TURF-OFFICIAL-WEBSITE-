@@ -1,9 +1,10 @@
 /**
  * About Us page content.
  *
- * TT_ABOUT_DEFAULTS is the page's built-in text. Admins edit the page in the admin panel
- * (admin/about-editor.html); their version is saved with PUT /api/content/about and replaces
- * these defaults field by field. The admin editor loads this file too, for the defaults.
+ * The built-in text is TT_ABOUT_DEFAULTS in src/js/data/about-data.js, which must load first.
+ * Staff edit the page in the admin panel (admin/about-editor.html) or the Workspace; their
+ * version is saved with PUT /api/content/about and replaces the defaults field by field.
+ * The admin editor loads this file too, for ttMergeAbout.
  *
  * On the About page, elements are filled from the content by attribute:
  *   data-about="hero.title1"          plain text (hidden when the text is empty)
@@ -14,136 +15,7 @@
 (function () {
     'use strict';
 
-    const DEFAULTS = {
-        hero: {
-            chip: 'About Us',
-            title1: 'Building Technology',
-            title2: 'for Tomorrow',
-            tagline: 'Ideas to Orbit · Innovation to Impact',
-            description: 'Tech Turf is an innovation-driven technology company founded in 2025 with a vision to transform ideas into meaningful technological solutions.'
-        },
-        intro: {
-            paragraphs: [
-                'We bring together engineering, creativity, research and digital innovation to build technologies that address real-world challenges.',
-                'From aerospace engineering and product development to software solutions and digital services, Tech Turf explores the possibilities of technology across multiple domains.',
-                'We believe every great innovation begins with an idea, grows through experimentation and becomes reality through determination.'
-            ],
-            highlight1: 'We don’t just imagine the future.',
-            highlight2: 'We work to build it.'
-        },
-        stats: [
-            { icon: 'calendar', value: '2025', label: 'Founded' },
-            { icon: 'map-pin', value: 'Coimbatore', label: 'India' },
-            { icon: 'layers', value: '4', label: 'Divisions' },
-            { icon: 'rocket', value: 'Ideas to Orbit', label: 'Our promise' }
-        ],
-        story: {
-            label: 'Our Story',
-            title1: 'The Beginning',
-            title2: 'of an Idea',
-            paragraphs: [
-                'Tech Turf began in 2025 with a simple belief: great ideas deserve the opportunity to become reality.',
-                'What started as an ambition to explore technology and engineering evolved into a growing innovation-driven company. With an interest in aerospace, product development and digital technologies, we started building a platform where creativity meets engineering.',
-                'Our journey is driven by curiosity, experimentation and the determination to create something meaningful.',
-                'Today, Tech Turf continues to explore new possibilities, develop innovative solutions and work towards building technologies that can make a difference.'
-            ],
-            closing: 'From a small idea to a bigger ambition, our journey has only begun.'
-        },
-        leadership: {
-            label: 'Founder & Leadership',
-            title1: 'Leadership',
-            title2: 'driven by vision',
-            paragraphs: [
-                'Tech Turf was founded in 2025 by **Mohanaprasad J**, with the ambition of building a technology company that explores innovation across multiple industries.',
-                'Driven by an interest in aerospace engineering, emerging technologies and entrepreneurship, the founder established Tech Turf as a platform for transforming ideas into practical solutions.'
-            ],
-            philosophyLabel: 'Our leadership philosophy',
-            principles: [
-                { icon: 'infinity', text: 'Think beyond limitations.' },
-                { icon: 'flask-conical', text: 'Build through experimentation.' },
-                { icon: 'compass', text: 'Lead through innovation.' }
-            ],
-            closing: 'We believe leadership is not just about creating an organisation; it is about creating opportunities for people to learn, experiment and build the future together.',
-            teamLabel: 'Core Team'
-        },
-        founder: {
-            name: 'Mohanaprasad J',
-            role: 'Founder & CEO',
-            photo: '',
-            linkedin: '',
-            text: 'Founded Tech Turf in 2025, driven by an interest in aerospace engineering, emerging technologies and entrepreneurship.'
-        },
-        // While a leader's name is empty the card shows "Profile coming soon" and the badge letters.
-        leaders: [
-            { role: 'Team 1 Leader', badge: 'T1', name: '', photo: '', linkedin: '', text: 'Leads Team 1, guiding engineers and interns from idea to delivery.' },
-            { role: 'Team 2 Leader', badge: 'T2', name: '', photo: '', linkedin: '', text: 'Leads Team 2, keeping projects on track and quality high.' },
-            { role: 'HR', badge: 'HR', name: '', photo: '', linkedin: '', text: 'Looks after hiring, internships and the people who make Tech Turf work.' }
-        ],
-        mission: {
-            title1: 'Our',
-            title2: 'Mission',
-            paragraphs: [
-                'To develop innovative, reliable and impactful technological solutions by combining engineering excellence, creative thinking and emerging technologies.',
-                'We aim to empower individuals, businesses and communities through technology while building an environment where ideas can grow into meaningful innovations.'
-            ]
-        },
-        vision: {
-            title1: 'Our',
-            title2: 'Vision',
-            paragraphs: [
-                'To become a globally recognised technology and innovation company, contributing to the advancement of aerospace, intelligent systems, digital technologies and next-generation products.',
-                'We envision a future where Tech Turf becomes a platform for groundbreaking ideas, engineering excellence and technologies that shape tomorrow.'
-            ]
-        },
-        values: {
-            label: 'Our Core Values',
-            title1: 'The principles',
-            title2: 'that drive us',
-            items: [
-                { icon: 'lightbulb', title: 'Innovation', text: 'We continuously explore new possibilities, challenge conventional thinking and turn creative ideas into practical solutions.' },
-                { icon: 'shield-check', title: 'Integrity', text: 'We believe in honesty, transparency and responsibility in everything we build and deliver.' },
-                { icon: 'award', title: 'Excellence', text: 'We strive for quality, precision and continuous improvement in every project.' },
-                { icon: 'users', title: 'Collaboration', text: 'We believe great innovations are built by people who share knowledge, work together and grow together.' },
-                { icon: 'search', title: 'Curiosity', text: 'We encourage questioning, learning, experimentation and the courage to explore the unknown.' },
-                { icon: 'target', title: 'Impact', text: 'We focus on creating technology that serves a purpose and makes a meaningful difference.' }
-            ]
-        },
-        philosophy: {
-            label: 'Our Philosophy',
-            title1: 'Dream. Innovate.',
-            title2: 'Inspire. Ignite.',
-            subtitle: 'Four words. One philosophy. An endless pursuit of innovation.',
-            items: [
-                { icon: 'sparkles', title: 'Dream', text: 'Every breakthrough begins with a dream. We encourage bold thinking and the imagination to explore what is possible.' },
-                { icon: 'cpu', title: 'Innovate', text: 'Ideas become powerful when they are transformed into reality. We experiment, engineer and develop solutions that move technology forward.' },
-                { icon: 'heart-handshake', title: 'Inspire', text: 'We believe innovation should create inspiration. Through our work, we aim to encourage the next generation of creators, engineers and innovators.' },
-                { icon: 'flame', title: 'Ignite', text: 'We turn inspiration into action. We take initiative, build with purpose and create opportunities for a better tomorrow.' }
-            ]
-        },
-        journey: {
-            label: 'Our Journey',
-            title1: 'Every milestone',
-            title2: 'begins with an idea',
-            // Oldest first.
-            items: [
-                { year: '2025', title: 'The Foundation', text: 'Tech Turf was established with a vision to explore aerospace, technology, product development and digital innovation.' },
-                { year: '2025', title: 'Exploring Innovation', text: 'We began developing our ideas through engineering experiments, aerospace projects, digital services and early-stage product concepts.' },
-                { year: '2026', title: 'Building the Future', text: 'We expanded our focus towards intelligent systems, AI-powered solutions, robotics, software development and collaborative innovation.' },
-                { year: '2026', title: 'A New Chapter', text: 'With growing ambitions and a stronger vision, Tech Turf continues to develop its capabilities, expand its projects and work towards a global presence.' },
-                { year: 'Beyond', title: 'The Future We Build', text: 'Our journey continues towards creating impactful technologies, exploring new industries and turning ambitious ideas into reality.' }
-            ]
-        },
-        team: { label: 'The Team' },
-        cta: {
-            title1: 'The future',
-            title2: 'starts here',
-            paragraphs: [
-                'We are a team of thinkers, creators, engineers and innovators driven by one shared ambition: to build something that matters.',
-                'At Tech Turf, we believe the future belongs to those who dare to dream, have the courage to innovate and take action to make it happen.'
-            ],
-            footer: 'Tech Turf · Ideas to Orbit'
-        }
-    };
+    const DEFAULTS = window.TT_ABOUT_DEFAULTS; // src/js/data/about-data.js
 
     const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -161,7 +33,6 @@
         return out;
     }
 
-    window.TT_ABOUT_DEFAULTS = DEFAULTS;
     window.ttMergeAbout = (saved) => merge(DEFAULTS, saved);
 
     // ------------------------------------------------------------------

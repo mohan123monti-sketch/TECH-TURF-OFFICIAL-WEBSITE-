@@ -1,5 +1,9 @@
+// The backend folder, worked out from this file's own place, so the paths below are right whichever
+// folder the server is started from (node backend/server.js or npm start --prefix backend).
+const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
 // --- Admin Panel URL Management ---
-const ADMIN_PANEL_URLS_PATH = path.join(process.cwd(), 'config', 'adminPanelUrls.json');
+const ADMIN_PANEL_URLS_PATH = path.join(BACKEND_DIR, 'config', 'adminPanelUrls.json');
 
 export const getAdminPanelUrls = async (req, res) => {
     try {
@@ -31,6 +35,7 @@ import osUtils from 'os-utils';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
 
 const execAsync = promisify(exec);
@@ -372,7 +377,7 @@ export const getLogData = async (req, res) => {
 
     // Define some default log paths based on service
     if (service === 'backend') {
-        logPath = path.join(process.cwd(), 'out.txt'); // Assuming PM2 out file
+        logPath = path.join(BACKEND_DIR, 'out.txt'); // Assuming PM2 out file
     } else if (service === 'nginx') {
         logPath = 'C:\\HOSTING\\nginx-1.28.2\\nginx-1.28.2\\logs\\error.log';
     }

@@ -31,8 +31,7 @@ if (!localStorage.getItem('tt_cart') && localStorage.getItem('techTurfCart')) {
 }
 
 const state = {
-    products: [],
-    cart: JSON.parse(localStorage.getItem('tt_cart')) || []
+    products: []
 };
 
 // --- API Interactions ---
@@ -89,99 +88,28 @@ async function createOrder(orderData, token) {
 }
 
 // --- Cart Operations ---
+// The cart itself (getCart, saveCart, addToCart) is in layout.js, which every shop page loads after
+// this file. Keep no second copy here: it could send an old cart back to the server.
 
-function addToCart(product) {
-    const productId = product._id || product.id;
-    const existingItem = state.cart.find(item => (item._id || item.id) === productId);
-    if (existingItem) {
-        existingItem.qty = (existingItem.qty || existingItem.quantity || 0) + 1;
-        existingItem.quantity = existingItem.qty;
-    } else {
-        state.cart.push({
-            ...product,
-            _id: productId,
-            id: productId,
-            qty: 1,
-            quantity: 1,
-            image: product.image || product.imageUrl || (product.images && product.images[0])
-        });
-    }
-    saveCart();
-    if (window.showMessage) window.showMessage('success', `${product.name} added to cart!`);
+// A button passes the product id as text, while the API gives it as a number.
+function isCartItem(item, productId) {
+    return String(item._id || item.id) === String(productId);
 }
 
 function removeFromCart(productId) {
-    state.cart = state.cart.filter(item => (item._id || item.id) !== productId);
-    saveCart();
+    window.saveCart(window.getCart().filter(item => !isCartItem(item, productId)));
 }
 
 function updateCartQuantity(productId, quantity) {
-    const item = state.cart.find(item => (item._id || item.id) === productId);
-    if (item) {
-        const qty = parseInt(quantity, 10);
-        item.qty = qty;
-        item.quantity = qty;
-        if (qty <= 0) {
-            removeFromCart(productId);
-        } else {
-            saveCart();
-        }
-    }
-}
+    const qty = parseInt(quantity, 10);
+    if (qty <= 0) return removeFromCart(productId);
 
-function clearCart() {
-    state.cart = [];
-    saveCart();
-}
-
-async function pushCartToServer() {
-    if (!isLoggedIn()) return;
-    try {
-        const token = getAuthToken();
-        await fetch(`${window.API_BASE_URL}/users/cart`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ cart: state.cart })
-        });
-    } catch (error) {
-        console.error('Failed to sync cart:', error);
-    }
-}
-
-async function pullCartFromServer() {
-    if (!isLoggedIn()) return;
-    try {
-        const token = getAuthToken();
-        const response = await fetch(`${window.API_BASE_URL}/users/cart`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!response.ok) return;
-        const payload = await response.json();
-        if (payload && Array.isArray(payload.cart) && payload.cart.length > 0) {
-            state.cart = payload.cart;
-            localStorage.setItem('tt_cart', JSON.stringify(state.cart));
-            if (window.updateCartDisplay) window.updateCartDisplay();
-            window.dispatchEvent(new Event('cartUpdated'));
-        } else if (state.cart.length > 0) {
-            await pushCartToServer();
-        }
-    } catch (error) {
-        console.error('Failed to load cart from server:', error);
-    }
-}
-
-function saveCart() {
-    localStorage.setItem('tt_cart', JSON.stringify(state.cart));
-    if (window.updateCartDisplay) window.updateCartDisplay();
-    window.dispatchEvent(new Event('cartUpdated'));
-    pushCartToServer();
-}
-
-function getCartTotal() {
-    return state.cart.reduce((acc, item) => acc + item.price * (item.qty || item.quantity || 1), 0);
+    const cart = window.getCart();
+    const item = cart.find(item => isCartItem(item, productId));
+    if (!item) return;
+    item.quantity = qty;
+    delete item.qty; // very old saved carts have both, and addToCart raises only quantity
+    window.saveCart(cart);
 }
 
 // --- Auth Helpers ---
@@ -206,16 +134,11 @@ function formatPrice(price) {
 // --- Initialization ---
 
 // Expose functions globally for inline handlers if needed
-window.addToCart = addToCart;
 window.removeFromCart = removeFromCart;
 window.updateCartQuantity = updateCartQuantity;
-window.getCart = () => state.cart;
 window.fetchProducts = fetchProducts;
 window.createOrder = createOrder;
 window.formatPrice = formatPrice;
-window.clearCart = clearCart;
-window.saveCart = (newCart) => { state.cart = newCart; saveCart(); }; // Support for setting cart directly
-window.getCartTotal = getCartTotal;
 window.isLoggedIn = isLoggedIn;
 window.getAuthToken = getAuthToken;
 
@@ -228,5 +151,4 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
     if (window.updateCartDisplay) window.updateCartDisplay();
-    pullCartFromServer();
 });

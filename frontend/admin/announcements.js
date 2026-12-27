@@ -147,6 +147,12 @@ function closeCreateModal() {
     editingAnnouncementId = null;
 }
 
+// A saved time as local time, which is what a datetime-local input shows and gives back.
+function toLocalInput(value) {
+    const date = new Date(value);
+    return isNaN(date) ? '' : new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 async function editAnnouncement(announcementId) {
     const announcement = allAnnouncements.find(a => String(a._id || a.id) === String(announcementId));
     if (!announcement) return;
@@ -162,10 +168,10 @@ async function editAnnouncement(announcementId) {
         if (notifyUsersField) notifyUsersField.checked = announcement.status ? announcement.status !== 'archived' : announcement.notifyUsers !== false;
 
     if (announcement.startDate) {
-        document.getElementById('start-datetime').value = new Date(announcement.startDate).toISOString().slice(0, 16);
+        document.getElementById('start-datetime').value = toLocalInput(announcement.startDate);
     }
     if (announcement.endDate) {
-        document.getElementById('end-datetime').value = new Date(announcement.endDate).toISOString().slice(0, 16);
+        document.getElementById('end-datetime').value = toLocalInput(announcement.endDate);
     }
 
     document.getElementById('announcement-modal').classList.remove('hidden');

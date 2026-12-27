@@ -57,6 +57,11 @@
     <div id="footer-container"></div>
 
     <script>
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        // Blog posts may use simple formatting: keep only their words. DOMParser reads the text without running or loading anything in it.
+        const plain = (html) => new DOMParser().parseFromString(String(html || '').replace(/></g, '> <'), 'text/html')
+            .body.textContent.replace(/\s+/g, ' ').trim();
+
         function scoreMatch(text, q) {
             const t = String(text || '').toLowerCase();
             if (t === q) return 5;
@@ -67,9 +72,9 @@
 
         function card(title, body, link) {
             return `
-                <a href="${link}" class="block iphone-glass p-5 rounded-2xl border border-white/10 hover:border-orange-400/40 transition-all">
-                    <h4 class="font-black uppercase tracking-tight mb-2">${title}</h4>
-                    <p class="text-sm text-white/60">${body}</p>
+                <a href="${esc(link)}" class="block iphone-glass p-5 rounded-2xl border border-white/10 hover:border-orange-400/40 transition-all">
+                    <h4 class="font-black uppercase tracking-tight mb-2">${esc(title)}</h4>
+                    <p class="text-sm text-white/60">${esc(body)}</p>
                 </a>
             `;
         }
@@ -133,7 +138,7 @@
                     <section>
                         <h3 class="text-2xl font-black uppercase tracking-tight mb-4">Blog Posts (${postResults.length})</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            ${postResults.map(p => card(p.title || 'Post', String(p.content || '').slice(0, 120), `post-details.html?id=${p.id || p._id || ''}`)).join('') || '<p class="text-white/50">No blog matches.</p>'}
+                            ${postResults.map(p => card(p.title || 'Post', plain(p.content).slice(0, 120), `post-details.html?id=${p.id || p._id || ''}`)).join('') || '<p class="text-white/50">No blog matches.</p>'}
                         </div>
                     </section>
                 `;

@@ -361,6 +361,8 @@
                 }
             }
 
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
             function renderOrders(orders) {
                 const container = document.getElementById('orders-list');
                 container.innerHTML = '';
@@ -394,19 +396,19 @@
 
                     const itemsHtml = order.orderItems.map(item =>
                         `<div class="flex justify-between items-center py-2 border-b border-white/5 last:border-b-0">
-                            <span class="text-sm text-gray-300 font-medium">${item.name}</span>
-                            <span class="text-xs text-gray-500 font-bold">x${item.qty}</span>
+                            <span class="text-sm text-gray-300 font-medium">${esc(item.name)}</span>
+                            <span class="text-xs text-gray-500 font-bold">x${esc(item.qty)}</span>
                         </div>`
                     ).join('');
 
                     el.innerHTML = `
                         <div class="flex justify-between items-start mb-6">
                             <div>
-                                <h3 class="text-xl font-black text-white tracking-widest uppercase">ID: ${order.orderCode || '#' + order._id.slice(-6)}</h3>
+                                <h3 class="text-xl font-black text-white tracking-widest uppercase">ID: ${esc(order.orderCode || '#' + order._id.slice(-6))}</h3>
                                 <p class="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mt-1">${date}</p>
                             </div>
                             <span class="px-4 py-1 rounded-lg text-[10px] font-black tracking-widest border ${statusClass}">
-                                ${displayStatus}
+                                ${esc(displayStatus)}
                             </span>
                         </div>
                         <div class="mb-8 space-y-1">
@@ -419,7 +421,7 @@
                             </div>
                             <div class="text-right">
                                 <p class="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-1">Status</p>
-                                <span class="text-sm font-black text-white uppercase tracking-widest">${displayStatus}</span>
+                                <span class="text-sm font-black text-white uppercase tracking-widest">${esc(displayStatus)}</span>
                             </div>
                         </div>
                     `;

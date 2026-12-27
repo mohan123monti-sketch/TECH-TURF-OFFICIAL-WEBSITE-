@@ -1,7 +1,21 @@
 import express from 'express';
 import { protect, adminOnly, requirePermission } from '../middleware/auth-middleware.js';
+import { readDataFile } from '../config/site-collections.js';
 
 const router = express.Router();
+
+// @route   GET /api/content/about/schema
+// @desc    The About Us form (sections and fields) and the page's original text
+// @access  Private (content staff)
+router.get('/about/schema', protect, requirePermission('content'), (req, res) => {
+    try {
+        const { TT_ABOUT_FORM: form, TT_ABOUT_DEFAULTS: defaults } = readDataFile('about-data.js');
+        res.json({ ...form, defaults });
+    } catch (error) {
+        console.error('Error reading the About Us form:', error);
+        res.status(500).json({ message: 'The About Us form could not be loaded.' });
+    }
+});
 
 // @route   GET /api/content/:pageId
 // @desc    Get content for a specific page
@@ -35,6 +49,9 @@ router.put('/:pageId', protect, requirePermission('content'), async (req, res) =
 
         if (!/^[a-z0-9_-]{1,40}$/i.test(pageId)) {
             return res.status(400).json({ message: 'Invalid page name.' });
+        }
+        if (/^text-/i.test(pageId)) {
+            return res.status(400).json({ message: 'Page text is saved through /api/page-text.' }); // it checks links there
         }
         if (!sections || typeof sections !== 'object' || Array.isArray(sections)) {
             return res.status(400).json({ message: 'Content must be an object of page sections.' });

@@ -13,6 +13,7 @@ import { countLinks } from '../utils/validate.js';
 import { readApplication, buildOfferLetterPdf, buildOfferEmail, offerFileName, offerReference } from '../services/offerLetterService.js';
 import { sendEmail } from '../services/emailService.js';
 import { mailConfigured } from '../config/mailer.js';
+import { UPLOADS_DIR, uploadFilePath } from '../config/uploads.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const isValidEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL_RE.test(v.trim());
@@ -147,21 +148,10 @@ const isLocalUploadUrl = (value) => {
     return normalized.startsWith('/uploads/') || normalized.startsWith('uploads/');
 };
 
-const resolveLocalUploadPath = (value) => {
-    const normalized = normalizeImageUrl(value).replace(/^\//, '');
-    return normalized ? path.resolve(process.cwd(), normalized) : '';
-};
-
-const resolveMediaFilePath = (filepath) => {
-    if (!filepath) return '';
-    const normalized = String(filepath).replace(/\\/g, '/').replace(/^\//, '');
-    return normalized ? path.resolve(process.cwd(), normalized) : '';
-};
-
 // Multer Config for Media
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        const uploadDir = 'uploads/media';
+        const uploadDir = path.join(UPLOADS_DIR, 'media');
         if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true });
         }
@@ -215,7 +205,7 @@ router.delete('/promos/:id', protect, requirePermission('products'), deletePromo
 router.post('/promos/validate', validatePromo);
 
 // Announcements
-router.get('/announcements', getAllAnnouncements);
+router.get('/announcements', optionalAuth, getAllAnnouncements); // visitors get only the active, in-date ones
 router.post('/announcements', protect, requirePermission('content'), createAnnouncement);
 router.put('/announcements/:id', protect, requirePermission('content'), updateAnnouncement);
 router.delete('/announcements/:id', protect, requirePermission('content'), deleteAnnouncement);
@@ -232,7 +222,8 @@ router.get('/media', protect, requirePermission('content', 'products'), async (r
 
 router.post('/media/upload', protect, requirePermission('content', 'products'), uploadSingle, async (req, res) => {
     try {
-        const { filename, path: filepath, mimetype, size } = req.file;
+        const { filename, mimetype, size } = req.file;
+        const filepath = `uploads/media/${filename}`;
         const normalizedUrl = normalizeUploadUrl(filepath);
         const result = await req.db.run(
             'INSERT INTO media (filename, filepath, mimetype, size) VALUES (?, ?, ?, ?)',
@@ -248,7 +239,7 @@ router.delete('/media/:id', protect, requirePermission('content', 'products'), a
     try {
         const item = await req.db.get('SELECT * FROM media WHERE id = ?', [req.params.id]);
         if (item) {
-            const filePath = resolveMediaFilePath(item.filepath);
+            const filePath = uploadFilePath(item.filepath);
             if (filePath && fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }
@@ -266,7 +257,7 @@ router.post('/upload/multi', protect, requirePermission('content', 'products'), 
     multiUpload(req, res, async (err) => {
         if (err) return res.status(400).json({ message: err.message });
         try {
-            const imageUrls = req.files.map(f => normalizeUploadUrl(f.path));
+            const imageUrls = req.files.map(f => `/uploads/media/${f.filename}`);
             res.status(201).json({ imageUrls });
         } catch (error) {
             res.status(500).json({ message: error.message });
@@ -280,6 +271,13 @@ const BLOG_STATUSES = ['draft', 'published'];
 const canEditBlog = (req) => hasPermission(req.user?.role, 'content');
 const tagsText = (tags) => (Array.isArray(tags) ? tags : String(tags || '').split(','))
     .map(t => String(t).trim()).filter(Boolean).slice(0, 20).join(', ');
+// Tags are stored as "a, b" (a JSON list in some older posts); the pages expect a list.
+const withTagList = (post) => {
+    let tags = null;
+    try { tags = JSON.parse(post.tags); } catch { /* "a, b" */ }
+    if (!Array.isArray(tags)) tags = String(post.tags || '').split(',');
+    return { ...post, tags: tags.map(t => String(t).trim()).filter(Boolean) };
+};
 
 router.get('/blog', optionalAuth, async (req, res) => {
     try {
@@ -290,7 +288,7 @@ router.get('/blog', optionalAuth, async (req, res) => {
         if (category) { where.push('category = ?'); params.push(category); }
         const posts = await req.db.all(
             `SELECT * FROM blog_posts ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC`, params);
-        res.json(posts);
+        res.json(posts.map(withTagList));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -299,7 +297,7 @@ router.get('/blog/:id', optionalAuth, async (req, res) => {
     try {
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
         if (!post || (post.status !== 'published' && !canEditBlog(req))) return res.status(404).json({ message: 'Post not found' });
-        res.json(post);
+        res.json(withTagList(post));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -315,7 +313,7 @@ router.post('/blog', protect, requirePermission('content'), async (req, res) => 
             [title, content, category || 'General', tagsText(tags), normalizedImageUrl, status || 'draft', req.user?.id || null]
         );
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [result.lastID]);
-        res.status(201).json(post);
+        res.status(201).json(withTagList(post));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -335,7 +333,7 @@ router.put('/blog/:id', protect, requirePermission('content'), async (req, res) 
              imageUrl === undefined ? null : normalizeImageUrl(imageUrl), status ?? null, req.params.id]
         );
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
-        res.json(post);
+        res.json(post && withTagList(post));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -347,7 +345,7 @@ router.delete('/blog/:id', protect, requirePermission('content'), async (req, re
 
         const imageUrl = normalizeImageUrl(post.imageUrl);
         if (isLocalUploadUrl(imageUrl)) {
-            const filePath = resolveLocalUploadPath(imageUrl);
+            const filePath = uploadFilePath(imageUrl);
             if (filePath && fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }
