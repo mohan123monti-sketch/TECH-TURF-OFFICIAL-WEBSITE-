@@ -54,19 +54,21 @@ function setupEventListeners() {
     });
 }
 
+// The filters chosen above the table
+function currentFilters() {
+    const value = (id) => document.getElementById(id)?.value || '';
+    return { search: value('search-products'), status: value('filter-status'), category: value('filter-category'), branch: value('filter-branch') };
+}
+
 // Load Products
 async function loadProducts() {
     const token = localStorage.getItem('tt_token');
     if (!token) return;
     
     try {
-        const search = document.getElementById('search-products')?.value || '';
-        const status = document.getElementById('filter-status')?.value || '';
-        const category = document.getElementById('filter-category')?.value || '';
-        const branch = document.getElementById('filter-branch')?.value || '';
         const page = document.getElementById('current-page')?.value || 1;
         
-        const params = new URLSearchParams({ search, status, category, branch, page, limit: 50 });
+        const params = new URLSearchParams({ ...currentFilters(), page, limit: 50 });
         const response = await fetch(`${apiBase}/admin/products/enhanced?${params}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -335,7 +337,7 @@ async function saveProduct(event) {
             body: JSON.stringify(productData)
         });
         
-        if (!response.ok) throw new Error('Failed to save product');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to save product');
         
         window.showToast(editingProductId ? 'Product updated successfully' : 'Product created successfully', 'success');
         closeProductModal();
@@ -365,7 +367,7 @@ async function deleteProduct(productId) {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        if (!response.ok) throw new Error('Failed to delete product');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to delete product');
         
         window.showToast('Product deleted successfully', 'success');
         loadProducts();
@@ -422,6 +424,8 @@ async function executeBulkAction() {
         return;
     }
     
+    if (actionType === 'delete' && !confirm(`Delete ${selectedProducts.size} product(s)? This cannot be undone.`)) return;
+    
     const token = localStorage.getItem('tt_token');
     if (!token) return;
     
@@ -443,7 +447,7 @@ async function executeBulkAction() {
         }
         
         const response = await fetch(url, {
-            method: 'POST',
+            method: actionType === 'delete' ? 'DELETE' : 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
@@ -451,11 +455,15 @@ async function executeBulkAction() {
             body: JSON.stringify(payload)
         });
         
-        if (!response.ok) throw new Error('Failed to execute bulk action');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to execute bulk action');
         
-        window.showToast('Bulk action completed successfully', 'success');
+        const failed = ((await response.json().catch(() => ({}))).results || []).filter(r => !r.success);
+        if (failed.length) window.showToast(`${failed.length} product(s) were not changed: ${failed[0].error}`, 'error');
+        else window.showToast('Bulk action completed successfully', 'success');
         closeBulkActionsModal();
         selectedProducts.clear();
+        document.getElementById('select-all-products').checked = false;
+        updateBulkActionButton();
         loadProducts();
         loadProductAnalytics();
     } catch (error) {
@@ -470,11 +478,11 @@ async function exportProducts() {
     if (!token) return;
     
     try {
-        const response = await fetch(`${apiBase}/admin/products/export`, {
+        const response = await fetch(`${apiBase}/admin/products/export?${new URLSearchParams(currentFilters())}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        if (!response.ok) throw new Error('Failed to export products');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to export products');
         
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);

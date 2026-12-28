@@ -1,5 +1,6 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { explainDbError } from '../utils/db-errors.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -7,15 +8,24 @@ const IS_PRODUCTION = () => process.env.NODE_ENV === 'production' || !!process.e
 const GENERIC = 'Something went wrong on our side. Please try again in a moment.';
 
 /**
+ * When the database refuses a value (missing, already used, or linked to something else), the sender
+ * can fix it: answer 400 or 409 with a clear message instead of a server error.
+ *
  * In production, API answers with a 5xx status never show the internal error text
  * (SQL errors, file paths, library messages): many routes reply with error.message.
  * The real message is logged on the server instead.
  */
 export const hideServerErrors = (req, res, next) => {
-    if (!IS_PRODUCTION() || !req.originalUrl.startsWith('/api/')) return next();
+    if (!req.originalUrl.startsWith('/api/')) return next();
     const json = res.json.bind(res);
     res.json = (body) => {
-        if (res.statusCode >= 500 && res.statusCode !== 503) {
+        const refused = res.statusCode === 500 && explainDbError(body?.message);
+        if (refused) {
+            console.warn(`[api ${refused.status}] ${req.method} ${req.originalUrl}:`, body.message);
+            res.status(refused.status);
+            return json({ message: refused.message });
+        }
+        if (IS_PRODUCTION() && res.statusCode >= 500 && res.statusCode !== 503) {
             console.error(`[api ${res.statusCode}] ${req.method} ${req.originalUrl}:`, body && body.message ? body.message : body);
             return json({ message: GENERIC });
         }

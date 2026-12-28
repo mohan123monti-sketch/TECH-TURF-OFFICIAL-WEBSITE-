@@ -7,7 +7,7 @@ import {
 } from '../controllers/branch-controller.js';
 import {
     getEnhancedProducts, createEnhancedProduct, updateEnhancedProduct,
-    bulkUpdateProducts, bulkDeleteProducts, getProductAnalytics
+    bulkUpdateProducts, bulkDeleteProducts, exportProducts, getProductAnalytics
 } from '../controllers/enhanced-product-controller.js';
 import {
     getEnhancedOrders, updateEnhancedOrderStatus, modifyOrderItems,
@@ -45,6 +45,7 @@ router.put('/products/enhanced/:id', protect, requirePermission('products'), upd
 
 router.post('/products/bulk-update', protect, requirePermission('products'), bulkUpdateProducts);
 router.delete('/products/bulk-delete', protect, requirePermission('products'), bulkDeleteProducts);
+router.get('/products/export', protect, requirePermission('products'), exportProducts);
 router.get('/products/analytics', protect, requirePermission('products'), getProductAnalytics);
 
 // ============= ENHANCED ORDERS =============

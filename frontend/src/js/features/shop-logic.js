@@ -17,8 +17,11 @@ function normalizeProductImageUrl(url) {
     const value = String(url).trim().replace(/\\/g, '/');
     if (!value) return '';
     if (/^data:image\//i.test(value) || /^https?:\/\//i.test(value) || value.startsWith('//')) return value;
+    const path = value.startsWith('/') ? value : `/${value}`;
+    // Only uploaded files are on the backend; the site's own pictures (/assets, /public) stay on this address.
+    if (!path.startsWith('/uploads/')) return path;
     const apiOrigin = (window.API_BASE_URL && window.API_BASE_URL.startsWith('http')) ? new URL(window.API_BASE_URL).origin : window.location.origin;
-    return value.startsWith('/') ? `${apiOrigin}${value}` : `${apiOrigin}/${value}`;
+    return `${apiOrigin}${path}`;
 }
 
 window.normalizeProductImageUrl = normalizeProductImageUrl;

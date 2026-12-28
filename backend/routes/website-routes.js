@@ -9,7 +9,8 @@ import { getAllPromos, createPromo, updatePromo, deletePromo, validatePromo } fr
 import { getAllAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from '../controllers/announcement-controller.js';
 import { protect, adminOnly, requirePermission, optionalAuth } from '../middleware/auth-middleware.js';
 import { hasPermission } from '../config/roles.js';
-import { countLinks } from '../utils/validate.js';
+import { clean, countLinks } from '../utils/validate.js';
+import { PRODUCT_BRANDS, PUBLIC_PRODUCT } from '../utils/product-rules.js';
 import { readApplication, buildOfferLetterPdf, buildOfferEmail, offerFileName, offerReference } from '../services/offerLetterService.js';
 import { sendEmail } from '../services/emailService.js';
 import { mailConfigured } from '../config/mailer.js';
@@ -182,8 +183,8 @@ const uploadSingle = (req, res, next) => upload.single('file')(req, res, (err) =
 });
 
 // Products
-router.get('/products', getAllProducts);
-router.get('/products/:id', getProductById); // used by /pages/product-details.html
+router.get('/products', optionalAuth, getAllProducts); // visitors get only the active ones
+router.get('/products/:id', optionalAuth, getProductById); // used by /pages/product-details.html
 router.post('/products', protect, requirePermission('products'), createProduct);
 router.put('/products/:id', protect, requirePermission('products'), updateProduct);
 router.delete('/products/:id', protect, requirePermission('products'), deleteProduct);
@@ -221,6 +222,7 @@ router.get('/media', protect, requirePermission('content', 'products'), async (r
 });
 
 router.post('/media/upload', protect, requirePermission('content', 'products'), uploadSingle, async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'Choose a file to upload.' });
     try {
         const { filename, mimetype, size } = req.file;
         const filepath = `uploads/media/${filename}`;
@@ -238,11 +240,10 @@ router.post('/media/upload', protect, requirePermission('content', 'products'), 
 router.delete('/media/:id', protect, requirePermission('content', 'products'), async (req, res) => {
     try {
         const item = await req.db.get('SELECT * FROM media WHERE id = ?', [req.params.id]);
-        if (item) {
-            const filePath = uploadFilePath(item.filepath);
-            if (filePath && fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-            }
+        if (!item) return res.status(404).json({ message: 'File not found' });
+        const filePath = uploadFilePath(item.filepath);
+        if (filePath && fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
         }
         await req.db.run('DELETE FROM media WHERE id = ?', [req.params.id]);
         res.json({ message: 'Media deleted' });
@@ -256,6 +257,7 @@ const multiUpload = multer({ storage, fileFilter: uploadFileFilter, limits: { fi
 router.post('/upload/multi', protect, requirePermission('content', 'products'), (req, res) => {
     multiUpload(req, res, async (err) => {
         if (err) return res.status(400).json({ message: err.message });
+        if (!req.files?.length) return res.status(400).json({ message: 'Choose at least one file to upload.' });
         try {
             const imageUrls = req.files.map(f => `/uploads/media/${f.filename}`);
             res.status(201).json({ imageUrls });
@@ -326,14 +328,15 @@ router.put('/blog/:id', protect, requirePermission('content'), async (req, res) 
         return res.status(400).json({ message: 'Title and content cannot be empty' });
     }
     try {
-        await req.db.run(
+        const changed = await req.db.run(
             `UPDATE blog_posts SET title=COALESCE(?, title), content=COALESCE(?, content), category=COALESCE(?, category),
              tags=COALESCE(?, tags), imageUrl=COALESCE(?, imageUrl), status=COALESCE(?, status), updated_at=CURRENT_TIMESTAMP WHERE id=?`,
             [title ?? null, content ?? null, category ?? null, tags === undefined ? null : tagsText(tags),
              imageUrl === undefined ? null : normalizeImageUrl(imageUrl), status ?? null, req.params.id]
         );
+        if (!changed.changes) return res.status(404).json({ message: 'Post not found' });
         const post = await req.db.get('SELECT * FROM blog_posts WHERE id = ?', [req.params.id]);
-        res.json(post && withTagList(post));
+        res.json(withTagList(post));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -390,8 +393,12 @@ router.post('/launches', protect, requirePermission('content'), async (req, res)
     }
 });
 router.put('/launches/:id', protect, requirePermission('content'), async (req, res) => {
-    const { missionName, rocketName, launchDate, status, missionSummary, telemetryData, launchSite, payloadDescription } = req.body;
     try {
+        const existing = await req.db.get('SELECT * FROM launches WHERE id = ?', [req.params.id]);
+        if (!existing) return res.status(404).json({ message: 'Launch not found' });
+        // A field left out keeps its value.
+        const { missionName, rocketName, launchDate, status, missionSummary, telemetryData, launchSite, payloadDescription } = { ...existing, ...req.body };
+        if (!String(missionName ?? '').trim()) return res.status(400).json({ message: 'Mission name is required' });
         await req.db.run(
             'UPDATE launches SET missionName=?, rocketName=?, launchDate=?, status=?, missionSummary=?, telemetryData=?, launchSite=?, payloadDescription=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
             [missionName, rocketName, launchDate, status, missionSummary, telemetryData, launchSite, payloadDescription, req.params.id]
@@ -404,7 +411,8 @@ router.put('/launches/:id', protect, requirePermission('content'), async (req, r
 });
 router.delete('/launches/:id', protect, requirePermission('content'), async (req, res) => {
     try {
-        await req.db.run('DELETE FROM launches WHERE id = ?', [req.params.id]);
+        const changed = await req.db.run('DELETE FROM launches WHERE id = ?', [req.params.id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Launch not found' });
         res.json({ message: 'Launch deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -511,10 +519,11 @@ router.put('/tickets/:id', protect, requirePermission('support'), async (req, re
     const { status, priority, subject, message, notes } = req.body;
     if (notes != null && String(notes).length > 5000) return res.status(400).json({ message: 'Notes are too long' });
     try {
-        await req.db.run(
+        const changed = await req.db.run(
             'UPDATE tickets SET status=COALESCE(?, status), priority=COALESCE(?, priority), subject=COALESCE(?, subject), message=COALESCE(?, message), notes=COALESCE(?, notes), updated_at=CURRENT_TIMESTAMP WHERE id=?',
             [status ?? null, priority ?? null, subject ?? null, message ?? null, notes ?? null, req.params.id]
         );
+        if (!changed.changes) return res.status(404).json({ message: 'Ticket not found' });
         const ticket = await req.db.get('SELECT * FROM tickets WHERE id = ?', [req.params.id]);
         res.json(ticket);
     } catch (error) {
@@ -523,7 +532,8 @@ router.put('/tickets/:id', protect, requirePermission('support'), async (req, re
 });
 router.delete('/tickets/:id', protect, requirePermission('support'), async (req, res) => {
     try {
-        await req.db.run('DELETE FROM tickets WHERE id = ?', [req.params.id]);
+        const changed = await req.db.run('DELETE FROM tickets WHERE id = ?', [req.params.id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Ticket not found' });
         res.json({ message: 'Ticket deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -680,7 +690,7 @@ router.get('/search', async (req, res) => {
             page = '1'
         } = req.query;
 
-        const whereClauses = [];
+        const whereClauses = [PUBLIC_PRODUCT];
         const params = [];
 
         if (q) {
@@ -693,8 +703,8 @@ router.get('/search', async (req, res) => {
             params.push(category);
         }
         if (branch) {
-            whereClauses.push('category = ?');
-            params.push(branch);
+            whereClauses.push("COALESCE(NULLIF(branch, ''), ?) = ?");
+            params.push(PRODUCT_BRANDS[0], branch);
         }
         if (minPrice) {
             whereClauses.push('price >= ?');
@@ -708,7 +718,7 @@ router.get('/search', async (req, res) => {
             whereClauses.push('stock > 0');
         }
 
-        const where = whereClauses.length ? `WHERE ${whereClauses.join(' AND ')}` : '';
+        const where = `WHERE ${whereClauses.join(' AND ')}`;
 
         let orderBy = 'created_at DESC';
         if (sort === 'price_asc') orderBy = 'price ASC';
@@ -726,7 +736,7 @@ router.get('/search', async (req, res) => {
             [...params, limit, offset]
         );
 
-        const categories = await req.db.all('SELECT DISTINCT category FROM products WHERE category IS NOT NULL AND category != "" ORDER BY category ASC');
+        const categories = await req.db.all(`SELECT DISTINCT category FROM products WHERE category IS NOT NULL AND category != '' AND ${PUBLIC_PRODUCT} ORDER BY category ASC`);
 
         const normalized = products.map((product) => ({
             ...product,
@@ -746,7 +756,7 @@ router.get('/search', async (req, res) => {
             },
             filters: {
                 categories: categories.map((c) => c.category).filter(Boolean),
-                branches: ['Tech Turf', 'Quinta', 'Trend Hive']
+                branches: PRODUCT_BRANDS
             }
         });
     } catch (error) {
@@ -760,7 +770,7 @@ router.get('/search/suggestions', async (req, res) => {
         if (q.length < 2) return res.json({ suggestions: [] });
 
         const suggestions = await req.db.all(
-            'SELECT id, name, category FROM products WHERE name LIKE ? ORDER BY name ASC LIMIT 8',
+            `SELECT id, name, category FROM products WHERE name LIKE ? AND ${PUBLIC_PRODUCT} ORDER BY name ASC LIMIT 8`,
             [`%${q}%`]
         );
 
@@ -998,25 +1008,31 @@ router.get('/reviews/product/:productId', async (req, res) => {
 
 router.post('/reviews', protect, async (req, res) => {
     try {
-        const { productId, rating, comment } = req.body || {};
+        const { productId, rating } = req.body || {};
+        const comment = clean(req.body?.comment, 2000);
         const normalizedProductId = Number(productId);
         const normalizedRating = Number(rating);
-        if (!normalizedProductId || normalizedRating < 1 || normalizedRating > 5) {
+        if (!normalizedProductId || !Number.isInteger(normalizedRating) || normalizedRating < 1 || normalizedRating > 5) {
             return res.status(400).json({ message: 'Valid productId and rating (1-5) are required' });
         }
 
         const product = await req.db.get('SELECT id FROM products WHERE id = ?', [normalizedProductId]);
         if (!product) return res.status(404).json({ message: 'Product not found' });
 
-        const existingOrder = await req.db.get(
-            'SELECT id FROM orders WHERE user_id = ? AND items LIKE ? LIMIT 1',
-            [req.user.id, `%"id":${normalizedProductId}%`]
-        );
+        const mine = await req.db.get('SELECT id FROM product_reviews WHERE product_id = ? AND user_id = ?', [normalizedProductId, req.user.id]);
+        if (mine) return res.status(409).json({ message: 'You have already reviewed this product.' });
+
+        // "Verified purchase": this customer has an order with the product that was not cancelled.
+        const orders = await req.db.all("SELECT items FROM orders WHERE user_id = ? AND COALESCE(status, '') != 'Cancelled'", [req.user.id]);
+        const bought = orders.some((o) => {
+            const items = parseJSONSafe(o.items, []);
+            return Array.isArray(items) && items.some((i) => Number(i?.product ?? i?.id) === normalizedProductId);
+        });
 
         const result = await req.db.run(
             `INSERT INTO product_reviews (product_id, user_id, rating, comment, helpful, verified)
              VALUES (?, ?, ?, ?, 0, ?)`,
-            [normalizedProductId, req.user.id, normalizedRating, comment || '', existingOrder ? 1 : 0]
+            [normalizedProductId, req.user.id, normalizedRating, comment, bought ? 1 : 0]
         );
 
         const created = await req.db.get('SELECT * FROM product_reviews WHERE id = ?', [result.lastID]);

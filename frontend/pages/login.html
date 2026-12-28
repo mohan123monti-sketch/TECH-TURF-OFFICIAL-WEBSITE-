@@ -519,7 +519,8 @@
                         if (!response.ok) throw new Error(data.message || 'Verification Failed');
 
                         if (data.twoFactorRequired) {
-                            window.showMessage('info', '2-Step Verification Active. Check Email.');
+                            sessionStorage.setItem('tt_two_step', data.twoStepToken); // proof of this step for the next one
+                            window.showMessage('info', data.message || '2-Step Verification Active. Check Email.');
                             updateUIForState('2fa');
                         } else {
                             finalizeLogin(data);
@@ -531,11 +532,12 @@
                         const response = await fetch(`${window.API_BASE_URL}/auth/otp/verify-2step`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ email: userEmail, otp, backupCode: backup }),
+                            body: JSON.stringify({ otp, backupCode: backup, twoStepToken: sessionStorage.getItem('tt_two_step') }),
                         });
 
                         const data = await response.json();
                         if (!response.ok) throw new Error(data.message || 'Invalid Protocol Code');
+                        sessionStorage.removeItem('tt_two_step');
                         finalizeLogin(data);
                     } else if (currentView === 'forgot-request') {
                         userEmail = emailInput.value.trim();

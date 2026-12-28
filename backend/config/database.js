@@ -610,6 +610,8 @@ export async function initDatabase() {
     try { await db.run('ALTER TABLE orders ADD COLUMN cancelReason TEXT'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN cancelledAt DATETIME'); } catch (e) { }
     try { await db.run('ALTER TABLE orders ADD COLUMN cancelledBy INTEGER'); } catch (e) { }
+    // What the order took off the shop's stock, given back when it is cancelled (services/stockService.js).
+    try { await db.run('ALTER TABLE orders ADD COLUMN stockHeld TEXT'); } catch (e) { }
     // Customer-facing order IDs: TT-ORD-0001, TT-ORD-0002, ... (same style as the CRM's TT-CLI-0001).
     try { await db.run('ALTER TABLE orders ADD COLUMN orderCode TEXT'); } catch (e) { }
     try { await db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_code ON orders(orderCode)'); } catch (e) { }
@@ -635,6 +637,8 @@ export async function initDatabase() {
     try { await db.run("CREATE TABLE IF NOT EXISTS user_compares (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE NOT NULL, items TEXT DEFAULT '[]', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"); } catch (e) { }
     try { await db.run("CREATE TABLE IF NOT EXISTS newsletter_subscribers (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, preferences TEXT DEFAULT '{}', status TEXT DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)"); } catch (e) { }
     try { await db.run('CREATE TABLE IF NOT EXISTS product_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, user_id INTEGER, rating INTEGER NOT NULL, comment TEXT, helpful INTEGER DEFAULT 0, verified BOOLEAN DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL, FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE)'); } catch (e) { }
+    // One review per customer and product. Not created while an older database still holds doubles; the API checks as well.
+    try { await db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_one_each ON product_reviews(product_id, user_id)'); } catch (e) { }
     try { await db.run("ALTER TABLE announcements ADD COLUMN priority TEXT DEFAULT 'medium'"); } catch (e) { }
     try { await db.run('ALTER TABLE announcements ADD COLUMN notifyUsers BOOLEAN DEFAULT 1'); } catch (e) { }
     try { await db.run("UPDATE products SET image_url = REPLACE(image_url, '\\\\', '/') WHERE image_url LIKE '%\\\\%'"); } catch (e) { }

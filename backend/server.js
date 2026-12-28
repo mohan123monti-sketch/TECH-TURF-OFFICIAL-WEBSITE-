@@ -7,6 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase } from './config/database.js';
 import { UPLOADS_DIR } from './config/uploads.js';
+import { loadSiteSettings } from './config/site-settings.js';
+import { startBackupSchedule } from './services/backupSchedule.js';
 import { errorHandler, notFound, hideServerErrors } from './middleware/error-handler.js';
 import { protect, adminOnly } from './middleware/auth-middleware.js';
 import { rateLimit } from './middleware/rate-limit.js';
@@ -101,6 +103,7 @@ app.use(hideServerErrors);
 let db;
 try {
     db = await initDatabase();
+    await loadSiteSettings(db);
     console.log('Database connected and verified.');
 } catch (error) {
     console.error('CRITICAL ERROR: Failed to initialize database!', error);
@@ -250,6 +253,7 @@ process.on('unhandledRejection', (reason) => console.error('[unhandled rejection
 if (!process.env.VERCEL) {
     httpServer.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
+        startBackupSchedule(db);
     });
 }
 

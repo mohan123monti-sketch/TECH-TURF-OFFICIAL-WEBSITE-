@@ -78,16 +78,7 @@ CREATE TABLE IF NOT EXISTS access_logs (
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- System Settings Table
-CREATE TABLE IF NOT EXISTS system_settings (
-    id INTEGER PRIMARY KEY DEFAULT 1,
-    email_config TEXT,
-    backup_config TEXT,
-    api_config TEXT,
-    security_config TEXT,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+-- System settings: created by config/database.js
 
 -- Email Templates Table
 CREATE TABLE IF NOT EXISTS email_templates (
@@ -248,15 +239,6 @@ CREATE TABLE IF NOT EXISTS media_library (
     uploaded_by INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (uploaded_by) REFERENCES users(id)
-);
-
--- Insert default system settings
-INSERT OR IGNORE INTO system_settings (id, email_config, backup_config, api_config, security_config) 
-VALUES (1, 
-    '{"smtpServer": "", "smtpPort": "587", "username": "", "fromEmail": "noreply@techturf.com"}',
-    '{"autoBackup": false, "frequency": "daily", "retention": 30, "location": "/backups"}',
-    '{"rateLimit": 1000, "jwtSecret": "", "keyAuth": false, "corsOrigins": "http://localhost:3000"}',
-    '{"require2FA": false, "passwordPolicy": "basic", "sessionTimeout": 30, "allowedIPs": ""}'
 );
 
 -- Insert default user groups

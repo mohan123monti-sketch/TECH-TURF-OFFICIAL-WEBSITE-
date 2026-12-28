@@ -60,7 +60,7 @@ export const updateProject = async (req, res) => {
     const body = req.body;
     const db = req.db;
     try {
-        await db.run(
+        const changed = await db.run(
             `UPDATE projects SET 
                 client_id=?, user_id=?, name=?, description=?, status=?, 
                 start_date=?, end_date=?, budget=?, priority=?, tags=?, notes=?,
@@ -70,6 +70,7 @@ export const updateProject = async (req, res) => {
                 body.start_date, body.end_date, body.budget, body.priority, body.tags, body.notes, id
             ]
         );
+        if (!changed.changes) return res.status(404).json({ message: 'Project not found' });
         res.json({ message: 'Project updated successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -80,7 +81,8 @@ export const deleteProject = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM projects WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM projects WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Project not found' });
         res.json({ message: 'Project deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

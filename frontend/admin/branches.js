@@ -190,7 +190,7 @@ async function saveBranch(event) {
             body: JSON.stringify(branchData)
         });
         
-        if (!response.ok) throw new Error('Failed to save branch');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to save branch');
         
         window.showToast(editingBranchId ? 'Branch updated successfully' : 'Branch created successfully', 'success');
         closeBranchModal();
@@ -220,7 +220,7 @@ async function deleteBranch(branchId) {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        if (!response.ok) throw new Error('Failed to delete branch');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to delete branch');
         
         window.showToast('Branch deleted successfully', 'success');
         loadBranches();

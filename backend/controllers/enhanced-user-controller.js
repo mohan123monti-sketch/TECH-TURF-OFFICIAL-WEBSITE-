@@ -1,4 +1,7 @@
 import { checkUserChange, checkNewUserRole } from '../config/roles.js';
+import { clean, isValidEmail, passwordProblem } from '../utils/validate.js';
+
+const emailTaken = async (db, email, ownId = 0) => !!(await db.get('SELECT id FROM users WHERE lower(email) = lower(?) AND id != ?', [email, ownId]));
 
 // Never send password hashes, 2-step backup codes or sign-in ids to the browser.
 const withoutSecrets = ({ password, backup_codes, google_id, ...user }) => user;
@@ -57,19 +60,21 @@ export const getAllUsers = async (req, res) => {
 };
 
 export const createEnhancedUser = async (req, res) => {
-    const { name, email, password, role, department, position, account_status, phone, bio, groups } = req.body;
+    const { password, role, department, position, account_status, phone, bio, groups } = req.body;
+    const name = clean(req.body.name, 100), email = clean(req.body.email, 254);
     const db = req.db;
     
     const deniedRole = checkNewUserRole(req.user, role);
     if (deniedRole) return res.status(403).json({ message: deniedRole });
-    if (!email || !password || String(password).length < 8) {
-        return res.status(400).json({ message: 'Email and a password of at least 8 characters are required' });
-    }
+    if (!name) return res.status(400).json({ message: 'A name is required' });
+    if (!isValidEmail(email)) return res.status(400).json({ message: 'A valid email is required' });
+    const weak = passwordProblem(password);
+    if (weak) return res.status(400).json({ message: weak });
+    if (groups != null && !Array.isArray(groups)) return res.status(400).json({ message: 'Send the groups as a list.' });
 
     try {
         // Check if user exists
-        const userExists = await db.get('SELECT * FROM users WHERE email = ?', [email]);
-        if (userExists) return res.status(400).json({ message: 'User already exists' });
+        if (await emailTaken(db, email)) return res.status(400).json({ message: 'User already exists' });
         
         const hashedPassword = await (await import('bcryptjs')).default.hash(password, 10);
         
@@ -100,7 +105,8 @@ export const createEnhancedUser = async (req, res) => {
 };
 
 export const updateEnhancedUser = async (req, res) => {
-    const { name, email, role, department, position, account_status, phone, bio, groups } = req.body;
+    const { role, department, position, account_status, phone, bio, groups } = req.body;
+    const name = clean(req.body.name, 100), email = clean(req.body.email, 254);
     const userId = req.params.id;
     
     try {
@@ -108,6 +114,10 @@ export const updateEnhancedUser = async (req, res) => {
         if (!target) return res.status(404).json({ message: 'User not found' });
         const denied = await checkUserChange(req.db, req.user, target, { role, status: account_status });
         if (denied) return res.status(403).json({ message: denied });
+        if (!name) return res.status(400).json({ message: 'A name is required' });
+        if (!isValidEmail(email)) return res.status(400).json({ message: 'A valid email is required' });
+        if (await emailTaken(req.db, email, target.id)) return res.status(409).json({ message: 'Another account already uses this email' });
+        if (groups !== undefined && !Array.isArray(groups)) return res.status(400).json({ message: 'Send the groups as a list.' });
 
         await req.db.run(`
             UPDATE users SET 
@@ -215,7 +225,9 @@ export const getAllUserGroups = async (req, res) => {
 };
 
 export const createUserGroup = async (req, res) => {
-    const { name, description, permissions } = req.body;
+    const { description, permissions } = req.body;
+    const name = clean(req.body.name, 100);
+    if (!name) return res.status(400).json({ message: 'A group name is required' });
     
     try {
         const result = await req.db.run(`
@@ -231,13 +243,16 @@ export const createUserGroup = async (req, res) => {
 };
 
 export const updateUserGroup = async (req, res) => {
-    const { name, description, permissions } = req.body;
+    const { description, permissions } = req.body;
+    const name = clean(req.body.name, 100);
+    if (!name) return res.status(400).json({ message: 'A group name is required' });
     
     try {
-        await req.db.run(`
+        const result = await req.db.run(`
             UPDATE user_groups SET name=?, description=?, permissions=?, updated_at=CURRENT_TIMESTAMP
             WHERE id=?
         `, [name, description, JSON.stringify(permissions || []), req.params.id]);
+        if (!result.changes) return res.status(404).json({ message: 'Group not found' });
         
         const updatedGroup = await req.db.get('SELECT * FROM user_groups WHERE id = ?', [req.params.id]);
         res.json(updatedGroup);
@@ -249,7 +264,8 @@ export const updateUserGroup = async (req, res) => {
 export const deleteUserGroup = async (req, res) => {
     try {
         await req.db.run('DELETE FROM user_group_memberships WHERE group_id = ?', [req.params.id]);
-        await req.db.run('DELETE FROM user_groups WHERE id = ?', [req.params.id]);
+        const result = await req.db.run('DELETE FROM user_groups WHERE id = ?', [req.params.id]);
+        if (!result.changes) return res.status(404).json({ message: 'Group not found' });
         res.json({ message: 'Group deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -258,13 +274,14 @@ export const deleteUserGroup = async (req, res) => {
 
 // Bulk operations
 export const bulkUpdateUsers = async (req, res) => {
-    const { updates, action } = req.body; // updates: array of {id, field, value}
+    const { updates } = req.body; // updates: array of {id, field, value}
+    if (!Array.isArray(updates) || !updates.length) return res.status(400).json({ message: 'Send the changes as a list.' });
     
     try {
         const results = [];
         
         for (const update of updates) {
-            const { id, field, value } = update;
+            const { id, field, value } = update || {};
             
             const allowedFields = ['role', 'department', 'position', 'account_status'];
             if (!allowedFields.includes(field)) {
@@ -279,8 +296,8 @@ export const bulkUpdateUsers = async (req, res) => {
                 if (denied) { results.push({ id, success: false, error: denied }); continue; }
             }
             
-            await req.db.run(`UPDATE users SET ${field}=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`, [value, id]);
-            results.push({ id, success: true });
+            const saved = await req.db.run(`UPDATE users SET ${field}=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`, [value, id]);
+            results.push(saved.changes ? { id, success: true } : { id, success: false, error: 'User not found' });
         }
         
         res.json({ message: 'Bulk update completed', results });

@@ -20,6 +20,7 @@ export const getAllAnnouncements = async (req, res) => {
 
 export const createAnnouncement = async (req, res) => {
     const { title, content, type, status, priority, notifyUsers, startDate, endDate, pages } = req.body;
+    if (!String(title ?? '').trim() || !String(content ?? '').trim()) return res.status(400).json({ message: 'Title and content are required' });
     try {
         const result = await req.db.run(
             'INSERT INTO announcements (title, content, type, status, priority, notifyUsers, startDate, endDate, pages) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -38,18 +39,21 @@ export const createAnnouncement = async (req, res) => {
 };
 
 export const updateAnnouncement = async (req, res) => {
-    const { title, content, type, status, priority, notifyUsers, startDate, endDate, pages } = req.body;
+    const { notifyUsers } = req.body;
     try {
         const existing = await req.db.get('SELECT * FROM announcements WHERE id = ?', [req.params.id]);
+        if (!existing) return res.status(404).json({ message: 'Announcement not found' });
+        const { title, content, type, startDate, endDate, pages, ...rest } = { ...existing, ...req.body }; // a field left out keeps its value
+        if (!String(title ?? '').trim() || !String(content ?? '').trim()) return res.status(400).json({ message: 'Title and content are required' });
         await req.db.run(
             'UPDATE announcements SET title=?, content=?, type=?, status=?, priority=?, notifyUsers=?, startDate=?, endDate=?, pages=? WHERE id=?',
             [
                 title,
                 content,
                 type,
-                status ?? existing?.status ?? 'active',
-                priority ?? existing?.priority ?? 'medium',
-                notifyUsers ?? existing?.notifyUsers ?? 1,
+                rest.status ?? existing.status ?? 'active',
+                rest.priority ?? existing.priority ?? 'medium',
+                notifyUsers ?? existing.notifyUsers ?? 1,
                 startDate,
                 endDate,
                 pages,
@@ -71,11 +75,10 @@ export const updateAnnouncement = async (req, res) => {
 export const deleteAnnouncement = async (req, res) => {
     try {
         const existing = await req.db.get('SELECT * FROM announcements WHERE id = ?', [req.params.id]);
-        await req.db.run('DELETE FROM announcements WHERE id = ?', [req.params.id]);
+        if (!existing) return res.status(404).json({ message: 'Announcement not found' });
+        await req.db.run('DELETE FROM announcements WHERE id = ?', [existing.id]);
 
-        if (existing) {
-            req.app.get('io')?.emit('announcement:deleted', { id: String(existing.id) });
-        }
+        req.app.get('io')?.emit('announcement:deleted', { id: String(existing.id) });
 
         res.json({ message: 'Announcement deleted' });
     } catch (error) {

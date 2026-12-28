@@ -191,6 +191,12 @@ function siteItems() {
 }
 
 const cache = new Map(); // file modification times -> items, so opening the editor doesn't re-read unchanged pages
+/** Forgets what was read from the page files. Returns how many pages that was. */
+export function clearPageCache() {
+    const pages = cache.size;
+    cache.clear();
+    return pages;
+}
 export function findItems(page) {
     const file = page === SITE ? LAYOUT_FILE : fileOf(page);
     const stamp = fs.statSync(file).mtimeMs;

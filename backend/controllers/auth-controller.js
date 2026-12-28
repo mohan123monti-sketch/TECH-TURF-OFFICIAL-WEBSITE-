@@ -29,6 +29,9 @@ import dotenv from 'dotenv';
 import crypto from 'crypto';
 import { JWT_SECRET } from '../config/security.js';
 import { isValidEmail, passwordProblem } from '../utils/validate.js';
+import { clearUserLinks } from '../utils/user-links.js';
+import { siteSettings, adminIpAllowed } from '../config/site-settings.js';
+import { clientIp } from '../middleware/rate-limit.js';
 
 // After this many wrong passwords in a row an account is locked for LOCK_MINUTES.
 const LOCK_AFTER = 5;
@@ -86,8 +89,62 @@ const selectUserCompare = async (db, userId) => {
 const recordSignIn = (db, id) => db.run('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?', [id]).catch(() => {});
 
 const generateToken = (id, role) => {
-    return jwt.sign({ id, role }, JWT_SECRET, { expiresIn: '7d' });
+    const expiresIn = isPrivileged(role) ? `${siteSettings().security.sessionHours}h` : '7d';
+    return jwt.sign({ id, role }, JWT_SECRET, { expiresIn });
 };
+
+/** The account for an email, whatever capital letters it is typed with. An exact match wins. */
+const findByEmail = (db, email) => (typeof email === 'string'
+    ? db.get('SELECT * FROM users WHERE lower(email) = lower(?) ORDER BY email = ? DESC LIMIT 1', [email.trim(), email.trim()])
+    : undefined);
+
+/** Answers a finished sign-in. */
+const sendSession = async (db, res, user) => {
+    const userData = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isAdmin: isPrivileged(user.role),
+        isStaff: isStaff(user.role),
+        adminHome: ADMIN_HOME[user.role] || null
+    };
+    await recordSignIn(db, user.id);
+    res.json({
+        ...userData,
+        user: userData,
+        data: { user: userData },
+        token: generateToken(user.id, user.role)
+    });
+};
+
+/*
+ * 2-step sign-in. The first step (password or Google) answers with a short-lived twoStepToken, and the
+ * second step needs it: a code alone never signs anyone in. It is signed with a key of its own, so it
+ * can't be used as a normal sign-in token.
+ */
+const TWO_STEP_SECRET = crypto.createHmac('sha256', JWT_SECRET).update('two-step sign-in').digest('hex');
+const needsTwoStep = (user) => !!user.two_factor_enabled || (siteSettings().security.require2FA && isPrivileged(user.role));
+
+const startTwoStep = async (db, res, user, type) => {
+    let message = '2-Step Verification required. We emailed you a code.';
+    try {
+        await requestOTP(db, user.email, type);
+    } catch (error) {
+        console.error('2-step code could not be sent:', error.message);
+        message = 'We could not email your code. Use one of your backup codes, or try again later.';
+    }
+    res.json({
+        twoFactorRequired: true,
+        email: user.email,
+        twoStepToken: jwt.sign({ id: user.id }, TWO_STEP_SECRET, { expiresIn: '10m' }),
+        message
+    });
+};
+
+/** Admins may be limited to certain network addresses (System Settings page). */
+const wrongNetwork = (req, user) => isPrivileged(user.role) && !adminIpAllowed(clientIp(req));
+const NETWORK_MESSAGE = 'Admin accounts cannot be used from this network address.';
 
 // @desc    Register user
 // @route   POST /api/auth/register
@@ -140,7 +197,7 @@ export const loginUser = async (req, res) => {
     const db = req.db;
 
     try {
-        const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+        const user = await findByEmail(db, email);
         // Same message whether the email or the password is wrong, so the login form
         // can't be used to find out which emails have accounts.
         const invalid = () => res.status(401).json({ message: 'Login failed: incorrect email or password.' });
@@ -171,32 +228,11 @@ export const loginUser = async (req, res) => {
             return res.status(403).json({ message: SUSPENDED_MESSAGE });
         }
 
-        // Check if 2FA is enabled
-        if (user.two_factor_enabled) {
-            await requestOTP(db, email, 'Login Verification');
-            return res.json({
-                twoFactorRequired: true,
-                email: user.email,
-                message: '2-Step Verification required. OTP sent to email.'
-            });
-        }
+        if (wrongNetwork(req, user)) return res.status(403).json({ message: NETWORK_MESSAGE });
 
-        const userData = { 
-            id: user.id, 
-            name: user.name, 
-            email: user.email, 
-            role: user.role,
-            isAdmin: isPrivileged(user.role),
-            isStaff: isStaff(user.role),
-            adminHome: ADMIN_HOME[user.role] || null
-        };
-        await recordSignIn(db, user.id);
-        res.json({
-            ...userData,
-            user: userData,
-            data: { user: userData },
-            token: generateToken(user.id, user.role)
-        });
+        if (needsTwoStep(user)) return await startTwoStep(db, res, user, 'Login Verification');
+
+        await sendSession(db, res, user);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -223,7 +259,7 @@ export const googleLogin = async (req, res) => {
         const safeName = buildSafeName(name, email);
         const safeUsername = buildSafeName(name, email).toLowerCase().replace(/\s+/g, '.');
 
-        let user = await db.get('SELECT * FROM users WHERE google_id = ? OR email = ?', [google_id, email]);
+        let user = await db.get('SELECT * FROM users WHERE google_id = ?', [google_id]) || await findByEmail(db, email);
 
         if (!user) {
             const backupCodes = Array.from({ length: 5 }, () => crypto.randomBytes(4).toString('hex')).join(',');
@@ -241,32 +277,12 @@ export const googleLogin = async (req, res) => {
             return res.status(403).json({ message: SUSPENDED_MESSAGE });
         }
 
-        // Google login also respects 2-Step
-        if (user.two_factor_enabled) {
-            await requestOTP(db, email, 'Google Login Verification');
-            return res.json({
-                twoFactorRequired: true,
-                email: user.email,
-                message: '2-Step Verification required. OTP sent to email.'
-            });
-        }
+        if (wrongNetwork(req, user)) return res.status(403).json({ message: NETWORK_MESSAGE });
 
-        const userData = { 
-            id: user.id, 
-            name: user.name, 
-            email: user.email, 
-            role: user.role,
-            isAdmin: isPrivileged(user.role),
-            isStaff: isStaff(user.role),
-            adminHome: ADMIN_HOME[user.role] || null
-        };
-        await recordSignIn(db, user.id);
-        res.json({
-            ...userData,
-            user: userData,
-            data: { user: userData },
-            token: generateToken(user.id, user.role)
-        });
+        // Google login also respects 2-Step
+        if (needsTwoStep(user)) return await startTwoStep(db, res, user, 'Google Login Verification');
+
+        await sendSession(db, res, user);
     } catch (error) {
         console.error('Google sign-in failed:', error.message);
         res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
@@ -276,46 +292,39 @@ export const googleLogin = async (req, res) => {
 // @desc    Verify 2-Step and login
 // @route   POST /api/auth/otp/verify-2step
 export const verifyTwoStep = async (req, res) => {
-    const { email, otp, backupCode } = req.body;
+    const { otp, backupCode, twoStepToken } = req.body;
     const db = req.db;
 
+    let firstStep;
     try {
-        const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+        firstStep = jwt.verify(String(twoStepToken || ''), TWO_STEP_SECRET);
+    } catch {
+        return res.status(401).json({ message: 'Please sign in with your password first.' });
+    }
+
+    try {
+        const user = await db.get('SELECT * FROM users WHERE id = ?', [firstStep.id]);
         if (!user) return res.status(400).json({ message: 'Invalid or expired code' });
         if (isBlockedStatus(user.account_status)) {
             return res.status(403).json({ message: SUSPENDED_MESSAGE });
         }
+        if (wrongNetwork(req, user)) return res.status(403).json({ message: NETWORK_MESSAGE });
 
         if (backupCode) {
-            const codes = (user.backup_codes || "").split(',');
-            if (codes.includes(backupCode)) {
-                // Remove used backup code
-                const newCodes = codes.filter(c => c !== backupCode).join(',');
-                await db.run('UPDATE users SET backup_codes = ? WHERE id = ?', [newCodes, user.id]);
-            } else {
+            const typed = String(backupCode).trim().toLowerCase();
+            const codes = (user.backup_codes || "").split(',').filter(Boolean);
+            // Remove the used code in the same step, so it can't be used twice at once.
+            const used = codes.includes(typed) && await db.run('UPDATE users SET backup_codes = ? WHERE id = ? AND backup_codes = ?',
+                [codes.filter(c => c !== typed).join(','), user.id, user.backup_codes]);
+            if (!used?.changes) {
                 return res.status(400).json({ message: 'Invalid backup code' });
             }
         } else {
-            const verification = await verifyOTP(db, email, otp);
+            const verification = await verifyOTP(db, user.email, String(otp ?? '').trim());
             if (!verification.success) return res.status(400).json(verification);
         }
 
-        const userData = { 
-            id: user.id, 
-            name: user.name, 
-            email: user.email, 
-            role: user.role,
-            isAdmin: isPrivileged(user.role),
-            isStaff: isStaff(user.role),
-            adminHome: ADMIN_HOME[user.role] || null
-        };
-        await recordSignIn(db, user.id);
-        res.json({
-            ...userData,
-            user: userData,
-            data: { user: userData },
-            token: generateToken(user.id, user.role)
-        });
+        await sendSession(db, res, user);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -901,7 +910,7 @@ export const getAllUsers = async (req, res) => {
 export const deleteUser = async (req, res) => {
     const db = req.db;
     try {
-        const user = await db.get('SELECT id, avatar, role, account_status FROM users WHERE id = ?', [req.params.id]);
+        const user = await db.get('SELECT id, email, avatar, role, account_status FROM users WHERE id = ?', [req.params.id]);
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
@@ -927,7 +936,12 @@ export const deleteUser = async (req, res) => {
             );
         }
 
-        await db.run('DELETE FROM users WHERE id = ?', [req.params.id]);
+        // The activity log keeps saying who did it, by email, after the account is gone.
+        if (isStaff(user.role)) {
+            await db.run("UPDATE access_logs SET resource = COALESCE(resource, '') || ' by ' || ? WHERE user_id = ?", [`${user.email} (deleted account)`, user.id]);
+        }
+        await clearUserLinks(db, user.id);
+        await db.run('DELETE FROM users WHERE id = ?', [user.id]);
         res.json({ message: 'User deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

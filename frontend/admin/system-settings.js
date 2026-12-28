@@ -3,46 +3,41 @@ let settings = {};
 
 const apiBase = window.API_BASE_URL || window.__TECHTURF_API_BASE__ || 'http://localhost:5001/api';
 
+const el = (id) => document.getElementById(id);
+
+/** Calls the system settings part of the API. Throws an Error with the server's message when it says no. */
+async function settingsApi(path = '', { method = 'GET', body } = {}) {
+    const response = await fetch(`${apiBase}/admin/system-settings${path}`, {
+        method,
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('tt_token')}`,
+            ...(body ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || `The server answered with an error (${response.status}).`);
+    }
+    return response;
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+    // An older version of this page kept the whole form here, email password included.
+    localStorage.removeItem('system-settings');
     loadSettings();
+    loadHealth();
     checkCRMStatus();
-    setupEventListeners();
 });
-
-// Setup Event Listeners
-function setupEventListeners() {
-    // Auto-save on change
-    const inputs = document.querySelectorAll('input, select, textarea');
-    inputs.forEach(input => {
-        input.addEventListener('change', () => {
-            saveSettings();
-        });
-    });
-}
 
 // Load Settings
 async function loadSettings() {
-    const token = localStorage.getItem('tt_token');
-    if (!token) return;
+    if (!localStorage.getItem('tt_token')) return;
     
     try {
-        // Load system settings from backend
-        const response = await fetch(`${apiBase}/admin/system-settings`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (response.ok) {
-            settings = await response.json();
-            populateSettingsForm();
-        } else {
-            // Load from localStorage as fallback
-            const savedSettings = localStorage.getItem('system-settings');
-            if (savedSettings) {
-                settings = JSON.parse(savedSettings);
-                populateSettingsForm();
-            }
-        }
+        settings = await (await settingsApi()).json();
+        populateSettingsForm();
         
         // Load CRM settings
         const crmSettings = localStorage.getItem('crm-settings');
@@ -60,245 +55,151 @@ async function loadSettings() {
 
 // Populate Settings Form
 function populateSettingsForm() {
-    // Email settings
-    if (settings.email) {
-        document.getElementById('smtp-server').value = settings.email.smtpServer || '';
-        document.getElementById('smtp-port').value = settings.email.smtpPort || '';
-        document.getElementById('email-username').value = settings.email.username || '';
-        document.getElementById('from-email').value = settings.email.fromEmail || '';
-    }
+    const { email, backup, api, security } = settings;
+    
+    // Set in backend/.env, shown here only
+    el('email-server').textContent = `${email.smtpServer}, port ${email.smtpPort}`;
+    el('email-account').textContent = email.username || 'Not set';
+    el('email-state').textContent = email.configured ? 'Set up' : 'Not set up: no emails are sent';
+    el('api-origins').textContent = api.corsOrigins.join(', ') || 'Any (nothing set)';
+    el('api-workspace').textContent = api.workspaceLink ? 'On' : 'Off';
     
     // Backup settings
-    if (settings.backup) {
-        document.getElementById('auto-backup').checked = settings.backup.autoBackup || false;
-        document.getElementById('backup-frequency').value = settings.backup.frequency || 'daily';
-        document.getElementById('backup-retention').value = settings.backup.retention || 30;
-        document.getElementById('backup-location').value = settings.backup.location || '/backups';
-    }
-    
-    // API settings
-    if (settings.api) {
-        document.getElementById('api-rate-limit').value = settings.api.rateLimit || 1000;
-        document.getElementById('jwt-secret').value = settings.api.jwtSecret || '';
-        document.getElementById('api-key-auth').checked = settings.api.keyAuth || false;
-        document.getElementById('cors-origins').value = settings.api.corsOrigins || '';
-    }
+    el('auto-backup').checked = backup.autoBackup;
+    el('backup-frequency').value = backup.frequency;
+    el('backup-retention').value = backup.retention;
+    el('backup-location').textContent = backup.location;
+    el('backup-last').textContent = backup.lastBackup ? new Date(backup.lastBackup).toLocaleString() : 'None yet';
     
     // Security settings
-    if (settings.security) {
-        document.getElementById('require-2fa').checked = settings.security.require2FA || false;
-        document.getElementById('password-policy').value = settings.security.passwordPolicy || 'basic';
-        document.getElementById('session-timeout').value = settings.security.sessionTimeout || 30;
-        document.getElementById('allowed-ips').value = settings.security.allowedIPs || '';
+    el('require-2fa').checked = security.require2FA;
+    el('password-policy').value = security.passwordPolicy;
+    el('session-timeout').value = security.sessionHours;
+    el('allowed-ips').value = security.allowedIPs.join(', ');
+    el('your-ip').textContent = security.yourIp;
+}
+
+// System Health
+async function loadHealth() {
+    const show = (id, text, state) => {
+        const color = { Normal: 'green', Warning: 'yellow', Critical: 'red' }[state] || 'gray';
+        el(id).textContent = text;
+        el(id).className = `px-2 py-1 text-xs font-semibold rounded-full bg-${color}-500/10 text-${color}-500`;
+    };
+    try {
+        const health = await (await settingsApi('/health')).json();
+        show('health-server', health.server, 'Normal');
+        show('health-database', health.database, health.database === 'Connected' ? 'Normal' : 'Critical');
+        show('health-api', health.api, 'Normal');
+        for (const part of ['storage', 'memory']) {
+            const { usage, status } = health[part];
+            show(`health-${part}`, usage === null ? 'Unknown' : `${usage}% Used`, status);
+        }
+    } catch (error) {
+        console.error('Error loading system health:', error);
+        for (const part of ['server', 'database', 'api', 'storage', 'memory']) show(`health-${part}`, 'Unknown');
     }
 }
 
 // Save Settings
 async function saveSettings() {
-    const token = localStorage.getItem('tt_token');
-    if (!token) return;
-    
-    // Collect form data
-    const formData = {
-        email: {
-            smtpServer: document.getElementById('smtp-server').value,
-            smtpPort: document.getElementById('smtp-port').value,
-            username: document.getElementById('email-username').value,
-            password: document.getElementById('email-password').value,
-            fromEmail: document.getElementById('from-email').value
-        },
-        backup: {
-            autoBackup: document.getElementById('auto-backup').checked,
-            frequency: document.getElementById('backup-frequency').value,
-            retention: document.getElementById('backup-retention').value,
-            location: document.getElementById('backup-location').value
-        },
-        api: {
-            rateLimit: document.getElementById('api-rate-limit').value,
-            jwtSecret: document.getElementById('jwt-secret').value,
-            keyAuth: document.getElementById('api-key-auth').checked,
-            corsOrigins: document.getElementById('cors-origins').value
-        },
-        security: {
-            require2FA: document.getElementById('require-2fa').checked,
-            passwordPolicy: document.getElementById('password-policy').value,
-            sessionTimeout: document.getElementById('session-timeout').value,
-            allowedIPs: document.getElementById('allowed-ips').value
-        }
-    };
-    
-    try {
-        const response = await fetch(`${apiBase}/admin/system-settings`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
+    const response = await settingsApi('', {
+        method: 'PUT',
+        body: {
+            backup: {
+                autoBackup: el('auto-backup').checked,
+                frequency: el('backup-frequency').value,
+                retention: el('backup-retention').value
             },
-            body: JSON.stringify(formData)
-        });
-        
-        if (response.ok) {
-            settings = formData;
-            localStorage.setItem('system-settings', JSON.stringify(settings));
-            window.showToast('Settings saved successfully', 'success');
-        } else {
-            // Save to localStorage as fallback
-            localStorage.setItem('system-settings', JSON.stringify(formData));
-            window.showToast('Settings saved locally', 'success');
+            security: {
+                require2FA: el('require-2fa').checked,
+                passwordPolicy: el('password-policy').value,
+                sessionHours: el('session-timeout').value,
+                allowedIPs: el('allowed-ips').value
+            }
         }
-    } catch (error) {
-        console.error('Error saving settings:', error);
-        // Save to localStorage as fallback
-        localStorage.setItem('system-settings', JSON.stringify(formData));
-        window.showToast('Settings saved locally', 'success');
-    }
+    });
+    settings = await response.json();
+    populateSettingsForm();
 }
 
 // Save All Settings
 async function saveAllSettings() {
-    await saveSettings();
+    // The CRM address and key are kept in this browser only
+    localStorage.setItem('crm-settings', JSON.stringify({
+        url: el('crm-url').value,
+        apiKey: el('crm-api-key').value
+    }));
     
-    // Save CRM settings
-    const crmSettings = {
-        url: document.getElementById('crm-url').value,
-        apiKey: document.getElementById('crm-api-key').value
-    };
-    localStorage.setItem('crm-settings', JSON.stringify(crmSettings));
-    
-    window.showToast('All settings saved successfully', 'success');
+    try {
+        await saveSettings();
+        window.showToast('Settings saved', 'success');
+    } catch (error) {
+        console.error('Error saving settings:', error);
+        window.showToast(error.message || 'The settings were not saved', 'error');
+    }
+}
+
+/** Runs one of the page's buttons and shows the server's own answer. */
+async function runAction(path, failure, method = 'POST') {
+    try {
+        const result = await (await settingsApi(path, { method })).json();
+        window.showToast(result.message, 'success');
+        return result;
+    } catch (error) {
+        console.error(`${failure}:`, error);
+        window.showToast(error.message || failure, 'error');
+        return null;
+    }
 }
 
 // Test Email Configuration
 async function testEmailConfig() {
-    const token = localStorage.getItem('tt_token');
-    if (!token) return;
-    
-    const emailConfig = {
-        smtpServer: document.getElementById('smtp-server').value,
-        smtpPort: document.getElementById('smtp-port').value,
-        username: document.getElementById('email-username').value,
-        password: document.getElementById('email-password').value,
-        fromEmail: document.getElementById('from-email').value
-    };
-    
-    try {
-        const response = await fetch(`${apiBase}/admin/test-email`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(emailConfig)
-        });
-        
-        if (response.ok) {
-            window.showToast('Email configuration test successful', 'success');
-        } else {
-            const error = await response.json();
-            window.showToast(error.message || 'Email test failed', 'error');
-        }
-    } catch (error) {
-        console.error('Error testing email:', error);
-        window.showToast('Email test failed. Check configuration.', 'error');
-    }
+    window.showToast('Checking the mail server...', 'info');
+    await runAction('/test-email', 'Email test failed');
 }
 
 // Create Backup
 async function createBackup() {
-    const token = localStorage.getItem('tt_token');
-    if (!token) return;
-    
-    try {
-        const response = await fetch(`${apiBase}/admin/create-backup`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (response.ok) {
-            const result = await response.json();
-            window.showToast('Backup created successfully', 'success');
-        } else {
-            window.showToast('Failed to create backup', 'error');
-        }
-    } catch (error) {
-        console.error('Error creating backup:', error);
-        window.showToast('Backup creation failed', 'error');
+    if (await runAction('/create-backup', 'Backup creation failed')) {
+        el('backup-last').textContent = new Date().toLocaleString();
     }
 }
 
 // Clear Cache
 async function clearCache() {
-    try {
-        // Clear browser cache
-        if ('caches' in window) {
-            const cacheNames = await caches.keys();
-            await Promise.all(cacheNames.map(name => caches.delete(name)));
-        }
-        
-        // Clear application cache
-        localStorage.removeItem('system-settings');
-        localStorage.removeItem('crm-settings');
-        
-        window.showToast('Cache cleared successfully', 'success');
-        setTimeout(() => window.location.reload(), 1000);
-    } catch (error) {
-        console.error('Error clearing cache:', error);
-        window.showToast('Failed to clear cache', 'error');
+    if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map(name => caches.delete(name)));
     }
+    await runAction('/clear-cache', 'Failed to clear cache');
 }
 
 // Restart System
 async function restartSystem() {
     if (!confirm('Are you sure you want to restart the system? This will temporarily interrupt service.')) return;
     
-    try {
-        const response = await fetch(`${apiBase}/admin/restart-system`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (response.ok) {
-            window.showToast('System restart initiated', 'success');
-            setTimeout(() => {
-                window.location.href = '/admin/index.html';
-            }, 5000);
-        } else {
-            window.showToast('Failed to restart system', 'error');
-        }
-    } catch (error) {
-        console.error('Error restarting system:', error);
-        window.showToast('System restart failed', 'error');
+    if (await runAction('/restart-system', 'System restart failed')) {
+        setTimeout(() => window.location.reload(), 8000);
     }
 }
 
 // Export Logs
 async function exportLogs() {
-    const token = localStorage.getItem('tt_token');
-    if (!token) return;
-    
     try {
-        const response = await fetch(`${apiBase}/admin/export-logs`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (response.ok) {
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `system-logs-${new Date().toISOString().split('T')[0]}.log`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            
-            window.showToast('Logs exported successfully', 'success');
-        } else {
-            window.showToast('Failed to export logs', 'error');
-        }
+        const blob = await (await settingsApi('/export-logs')).blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `system-logs-${new Date().toISOString().split('T')[0]}.log`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        window.showToast('Logs exported successfully', 'success');
     } catch (error) {
         console.error('Error exporting logs:', error);
-        window.showToast('Log export failed', 'error');
+        window.showToast(error.message || 'Log export failed', 'error');
     }
 }
 

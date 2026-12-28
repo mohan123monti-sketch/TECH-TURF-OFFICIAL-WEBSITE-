@@ -1,51 +1,30 @@
+import os from 'os';
+import fs from 'fs/promises';
+import transporter, { mailInfo } from '../config/mailer.js';
+import { clearPageCache } from '../config/page-text.js';
+import { siteSettings, readSettings, saveSiteSettings, adminIpAllowed, plainIp } from '../config/site-settings.js';
+import { clientIp } from '../middleware/rate-limit.js';
 import { createBackup as makeBackup, listBackups, backupPath, backupDir } from '../utils/backup.js';
-// System Settings Controller
+import { systemCommandsAllowed } from './system-controller.js';
+
+// System Settings Controller. `backup` and `security` can be changed on the page (config/site-settings.js);
+// `email` and `api` only show what is set in backend/.env, without any password or key.
+const describeSettings = (req) => {
+    const { backup, security } = siteSettings();
+    return {
+        email: mailInfo,
+        backup: { ...backup, location: backupDir(), lastBackup: listBackups()[0]?.created_at || null },
+        api: {
+            corsOrigins: (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean),
+            workspaceLink: (process.env.WORKSPACE_API_KEY || '').trim().length >= 32
+        },
+        security: { ...security, yourIp: plainIp(clientIp(req)) }
+    };
+};
+
 export const getSystemSettings = async (req, res) => {
     try {
-        const db = req.db;
-        
-        // Get settings from database
-        const settings = await db.get('SELECT * FROM system_settings WHERE id = 1');
-        
-        if (settings) {
-            // Parse JSON fields
-            const parsedSettings = {
-                email: settings.email_config ? JSON.parse(settings.email_config) : {},
-                backup: settings.backup_config ? JSON.parse(settings.backup_config) : {},
-                api: settings.api_config ? JSON.parse(settings.api_config) : {},
-                security: settings.security_config ? JSON.parse(settings.security_config) : {}
-            };
-            
-            res.json(parsedSettings);
-        } else {
-            // Return default settings
-            res.json({
-                email: {
-                    smtpServer: '',
-                    smtpPort: '587',
-                    username: '',
-                    fromEmail: 'noreply@techturf.com'
-                },
-                backup: {
-                    autoBackup: false,
-                    frequency: 'daily',
-                    retention: 30,
-                    location: '/backups'
-                },
-                api: {
-                    rateLimit: 1000,
-                    jwtSecret: '',
-                    keyAuth: false,
-                    corsOrigins: 'http://localhost:3000'
-                },
-                security: {
-                    require2FA: false,
-                    passwordPolicy: 'basic',
-                    sessionTimeout: 30,
-                    allowedIPs: ''
-                }
-            });
-        }
+        res.json(describeSettings(req));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -53,48 +32,45 @@ export const getSystemSettings = async (req, res) => {
 
 export const updateSystemSettings = async (req, res) => {
     try {
-        const db = req.db;
-        const { email, backup, api, security } = req.body;
-        
-        // Update or insert settings
-        await db.run(`
-            INSERT OR REPLACE INTO system_settings (
-                id, email_config, backup_config, api_config, security_config, updated_at
-            ) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        `, [
-            1,
-            JSON.stringify(email || {}),
-            JSON.stringify(backup || {}),
-            JSON.stringify(api || {}),
-            JSON.stringify(security || {})
-        ]);
-        
-        res.json({ message: 'Settings updated successfully' });
+        const { settings, error } = readSettings(req.body);
+        if (error) return res.status(400).json({ message: error });
+
+        // Settings that would lock every admin out, the sender included, are refused.
+        const { require2FA, allowedIPs } = settings.security;
+        const canSendCodes = mailInfo.configured || process.env.NODE_ENV !== 'production'; // in development codes are printed in the console
+        if (require2FA && !siteSettings().security.require2FA && !canSendCodes) {
+            return res.status(400).json({ message: '2-step sign-in emails a code, and email is not set up yet. Add EMAIL_USER and EMAIL_PASS to backend/.env first.' });
+        }
+        const ip = plainIp(clientIp(req));
+        if (!adminIpAllowed(ip, allowedIPs)) {
+            return res.status(400).json({ message: `The allowed addresses must include your own (${ip}), or you would lock yourself out.` });
+        }
+
+        await saveSiteSettings(req.db, settings, req.user?.id ?? null);
+        await req.db.run('INSERT INTO access_logs (user_id, action, resource, ip_address, success) VALUES (?, ?, ?, ?, 1)',
+            [req.user?.id ?? null, 'update_settings', 'system settings', ip]);
+        res.json({ message: 'Settings saved', ...describeSettings(req) });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
+// Signs in to the mail server from backend/.env. No email is sent.
 export const testEmailConfiguration = async (req, res) => {
+    if (!mailInfo.configured) {
+        return res.status(400).json({ message: 'Email is not set up: add EMAIL_USER and EMAIL_PASS to backend/.env and restart the server.' });
+    }
+    let timer;
     try {
-        const { smtpServer, smtpPort, username, password, fromEmail } = req.body;
-        
-        // Basic validation
-        if (!smtpServer || !username || !password || !fromEmail) {
-            return res.status(400).json({ message: 'All email fields are required' });
-        }
-        
-        // In a real implementation, you would test the SMTP connection here
-        // For now, we'll just validate the inputs
-        console.log('Testing email configuration:', { smtpServer, smtpPort, username, fromEmail });
-        
-        // Simulate email test
-        setTimeout(() => {
-            res.json({ message: 'Email configuration test successful' });
-        }, 1000);
-        
+        const tooSlow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('it did not answer within 15 seconds')), 15000); });
+        await Promise.race([transporter.verify(), tooSlow]);
+        res.json({ message: `Signed in to ${mailInfo.smtpServer} as ${mailInfo.username}.` });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('[email] test failed:', error.message);
+        // 424, not 5xx: the reason is meant for the admin, and 5xx texts are hidden on the live site.
+        res.status(424).json({ message: `The mail server ${mailInfo.smtpServer} could not be used: ${error.message}` });
+    } finally {
+        clearTimeout(timer);
     }
 };
 
@@ -129,101 +105,67 @@ export const downloadBackup = (req, res) => {
     res.download(file);
 };
 
+// The only thing the server keeps in memory is the text it read from the page files, for the page editor.
 export const clearSystemCache = async (req, res) => {
-    try {
-        // Clear application cache
-        // In a real implementation, you would:
-        // 1. Clear Redis cache if used
-        // 2. Clear application memory cache
-        // 3. Clear temporary files
-        
-        console.log('Clearing system cache...');
-        
-        res.json({ message: 'System cache cleared successfully' });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
+    const pages = clearPageCache();
+    res.json({ message: pages ? `Cleared the saved texts of ${pages} page${pages === 1 ? '' : 's'}.` : 'There was nothing to clear.' });
 };
 
+// PM2 starts the server again as soon as it stops. Without PM2 it would simply stay off.
 export const restartSystem = async (req, res) => {
-    try {
-        // In a real implementation, you would:
-        // 1. Gracefully shut down the server
-        // 2. Restart the application
-        // 3. Log the restart
-        
-        console.log('System restart initiated...');
-        
-        res.json({ 
-            message: 'System restart initiated',
-            estimatedDowntime: '30 seconds'
-        });
-        
-        // Simulate restart after delay
-        setTimeout(() => {
-            console.log('System restarting...');
-        }, 5000);
-        
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    if (!systemCommandsAllowed()) {
+        return res.status(403).json({ message: 'Restarting is turned off on this server (set ALLOW_SYSTEM_COMMANDS=true to allow it).' });
     }
+    if (process.env.pm_id === undefined) {
+        return res.status(409).json({ message: 'The server was not started with PM2, so it cannot start itself again. Restart it where you started it.' });
+    }
+    console.log(`[system] restart requested by user ${req.user?.id}`);
+    res.json({ message: 'The server is restarting. This takes a few seconds.' });
+    setTimeout(() => process.exit(0), 1000);
 };
+
+const oneLine = (value) => String(value ?? '').replace(/[\r\n\t]+/g, ' ');
 
 export const exportSystemLogs = async (req, res) => {
     try {
-        // In a real implementation, you would:
-        // 1. Read from log files
-        // 2. Filter by date range if specified
-        // 3. Format and return as downloadable file
-        
-        const logData = `[${new Date().toISOString()}] System log export initiated
-[${new Date().toISOString()}] Admin: ${req.user?.email || 'Unknown'}
-[${new Date().toISOString()}] Action: Export logs
-[${new Date().toISOString()}] Status: Success
-`;
-        
-        res.setHeader('Content-Type', 'text/plain');
+        const [actions, events] = await Promise.all([
+            req.db.all(`
+                SELECT al.created_at, al.action, al.resource, al.ip_address, al.success, u.email
+                FROM access_logs al LEFT JOIN users u ON al.user_id = u.id
+                ORDER BY al.id DESC LIMIT 5000`),
+            req.db.all('SELECT created_at, type, title, severity, message FROM system_events ORDER BY id DESC LIMIT 1000')
+        ]);
+        const lines = [
+            `Tech Turf logs, exported ${new Date().toISOString()}. Times are UTC, newest first.`,
+            '', `ACTIVITY (${actions.length})`,
+            ...actions.map((a) => [a.created_at, a.success ? 'ok' : 'failed', a.action, a.resource, a.email, a.ip_address].map(oneLine).join('\t')),
+            '', `SYSTEM EVENTS (${events.length})`,
+            ...events.map((e) => [e.created_at, e.severity, e.type, e.title, e.message].map(oneLine).join('\t')), ''
+        ];
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="system-logs-${new Date().toISOString().split('T')[0]}.log"`);
-        res.send(logData);
-        
+        res.send(lines.join('\n'));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
+const level = (usage) => (usage > 90 ? 'Critical' : usage > 75 ? 'Warning' : 'Normal');
+const measured = (used, total) => { const usage = Math.round((used / total) * 100); return { usage, status: level(usage) }; };
+
 export const getSystemHealth = async (req, res) => {
     try {
-        const db = req.db;
-        
-        // Check database connection
-        const dbStatus = await db.get('SELECT 1').then(() => 'Connected').catch(() => 'Error');
-        
-        // Check API endpoints
-        const apiStatus = 'Active';
-        
-        // Check storage (simulated)
-        const storageUsage = Math.floor(Math.random() * 30) + 50; // 50-80%
-        const storageStatus = storageUsage > 80 ? 'Critical' : storageUsage > 60 ? 'Warning' : 'Normal';
-        
-        // Check memory (simulated)
-        const memoryUsage = Math.floor(Math.random() * 30) + 30; // 30-60%
-        const memoryStatus = memoryUsage > 80 ? 'Critical' : memoryUsage > 60 ? 'Warning' : 'Normal';
-        
+        const database = await req.db.get('SELECT 1').then(() => 'Connected').catch(() => 'Error');
+        // The disk the website runs on.
+        const disk = await fs.statfs(process.cwd()).catch(() => null);
         res.json({
             server: 'Online',
-            database: dbStatus,
-            api: apiStatus,
-            storage: {
-                usage: storageUsage,
-                status: storageStatus
-            },
-            memory: {
-                usage: memoryUsage,
-                status: memoryStatus
-            },
-            uptime: process.uptime() || 0
+            database,
+            api: 'Active',
+            storage: disk?.blocks ? measured(disk.blocks - disk.bavail, disk.blocks) : { usage: null, status: 'Unknown' },
+            memory: measured(os.totalmem() - os.freemem(), os.totalmem()),
+            uptime: process.uptime()
         });
-        
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

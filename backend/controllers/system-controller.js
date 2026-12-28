@@ -31,24 +31,46 @@ export const updateAdminPanelUrl = async (req, res) => {
 };
 // SYSTEM CONTROLLER
 import os from 'os';
-import osUtils from 'os-utils';
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
+import dotenv from 'dotenv';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const ROOT_PATH = 'C:\\HOSTING\\Final Version';
 
-const killPortCommand = (port) => `for /f "tokens=5" %a in ('netstat -aon ^| findstr :${port} ^| findstr LISTENING') do taskkill /F /PID %a`;
-const startInNewWindowCommand = (title, cwd, startCommand) => `cd /d "${cwd}" & start "${title}" cmd /k "${startCommand}"`;
+// The space after the port keeps 5001 from also matching 50010 to 50019. The brackets end the loop, so the
+// commands after it also run when nothing uses the port.
+const killPortCommand = (port) => `(for /f "tokens=5" %a in ('netstat -aon ^| findstr /C:":${port} " ^| findstr LISTENING') do taskkill /F /PID %a)`;
+const startInNewWindowCommand = (title, cwd, startCommand) => `cd /d "${cwd}" && start "${title}" cmd /k "${startCommand}"`;
+
+// Usually the backend is restarting itself, and Windows closes a server's own child processes together with it.
+// The new window is not one of those, so it does all the work: wait until this answer has reached the page, stop
+// whatever uses the port, then start this project's backend.
+const BACKEND_PORT = 5001;
+const restartBackendCommand = startInNewWindowCommand(`Unified Backend :${BACKEND_PORT}`, BACKEND_DIR,
+    `ping -n 3 127.0.0.1 >nul & ${killPortCommand(BACKEND_PORT)} & set "PORT=${BACKEND_PORT}" & npm run dev`);
+
+// Commands don't get the values this server took from .env, so a restarted backend reads the file afresh.
+const envFileValues = dotenv.config({ path: path.join(BACKEND_DIR, '.env') }).parsed || {};
+const commandEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name, value]) => envFileValues[name] !== value));
+
+// Waits for the command itself. exec() alone would also wait until any window the command opened is closed.
+const runShellCommand = (command) => new Promise((resolve, reject) => {
+    const child = exec(command, { env: commandEnv() }, (error, stdout, stderr) => (
+        error ? reject(Object.assign(error, { stdout, stderr })) : resolve({ stdout, stderr })
+    ));
+    child.on('exit', () => setTimeout(() => { child.stdout.destroy(); child.stderr.destroy(); }, 250));
+});
 
 const PRESET_COMMANDS = {
     restart_unified_backend: {
         label: 'Restart Unified Backend',
-        description: 'Stops process on port 5001 and restarts backend dev server.',
-        command: `${killPortCommand(5000)} & ${startInNewWindowCommand('Unified Backend :5000', 'C:\\HOSTING\\Final Version\\TECH TURF-O.1\\backend', 'set PORT=5001 && set FRONTEND_BASE_URL=http://localhost:3601 && npm run dev')}`
+        description: 'Stops the process on port 5001 and starts this project\'s backend again in a new window.',
+        command: restartBackendCommand
     },
     restart_brand_pilot: {
         label: 'Restart Brand Pilot',
@@ -108,7 +130,7 @@ const PRESET_COMMANDS = {
 };
 
 const HEALTH_TARGETS = [
-    { key: 'backend', name: 'Unified Backend', url: 'http://localhost:5001/', restartCommandId: 'restart_unified_backend' },
+    { key: 'backend', name: 'Unified Backend', url: `http://localhost:${BACKEND_PORT}/health`, restartCommandId: 'restart_unified_backend' },
     { key: 'brand', name: 'Brand Pilot', url: 'http://localhost:3200/', restartCommandId: 'restart_brand_pilot' },
     { key: 'calander', name: 'CALANDER', url: 'http://localhost:5190/', restartCommandId: 'restart_calander' },
     { key: 'crm', name: 'CRM Frontend', url: 'http://localhost:3100/', restartCommandId: 'restart_crm_frontend' },
@@ -126,36 +148,64 @@ const readLinuxCachedMemoryMB = async () => {
     }
 };
 
-const getCacheMemoryMB = async () => {
+const readLinuxCpuTemperatureC = async () => {
     try {
-        if (process.platform === 'win32') {
-            const { stdout } = await execAsync('powershell -NoProfile -Command "(Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).CacheBytes"');
-            const bytes = Number(String(stdout).trim().split(/\s+/)[0]);
-            if (!Number.isFinite(bytes)) return null;
-            return Number((bytes / 1024 / 1024).toFixed(2));
-        }
-        return await readLinuxCachedMemoryMB();
+        const temp = Number(String(await fs.readFile('/sys/class/thermal/thermal_zone0/temp', 'utf8')).trim());
+        return Number.isFinite(temp) && temp > 0 ? Number((temp / 1000).toFixed(2)) : null;
     } catch {
         return null;
     }
 };
 
-const getCpuTemperatureC = async () => {
-    try {
-        if (process.platform === 'win32') {
-            const { stdout } = await execAsync('powershell -NoProfile -Command "(Get-CimInstance MSAcpi_ThermalZoneTemperature | Select-Object -First 1 -ExpandProperty CurrentTemperature)"');
-            const raw = Number(String(stdout).trim().split(/\s+/)[0]);
-            if (!Number.isFinite(raw) || raw <= 0) return null;
-            return Number(((raw / 10) - 273.15).toFixed(2));
-        }
+// Windows gives these two figures only through PowerShell, which takes seconds to start. So one PowerShell reads
+// both in the background, at most once a minute, and every request gets the last reading (null until there is one).
+// Windows shows the temperature only to a server that runs with administrator rights.
+const WINDOWS_READ_EVERY_MS = 60 * 1000;
+const WINDOWS_READ_SCRIPT = `
+    $ErrorActionPreference = 'SilentlyContinue'
+    $memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+    $zone = Get-CimInstance -Namespace root/wmi MSAcpi_ThermalZoneTemperature | Select-Object -First 1
+    "cache=$($memory.CacheBytes)"
+    "temperature=$($zone.CurrentTemperature)"`;
+const windowsReading = { startedAt: 0, cpuTempC: null, cacheMB: null };
 
-        const thermalRaw = await fs.readFile('/sys/class/thermal/thermal_zone0/temp', 'utf8');
-        const temp = Number(String(thermalRaw).trim());
-        if (!Number.isFinite(temp) || temp <= 0) return null;
-        return Number((temp / 1000).toFixed(2));
-    } catch {
-        return null;
+const refreshWindowsReading = async () => {
+    if (Date.now() - windowsReading.startedAt < WINDOWS_READ_EVERY_MS) return;
+    windowsReading.startedAt = Date.now();
+    let text = '';
+    try {
+        const args = ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_READ_SCRIPT];
+        text = (await execFileAsync('powershell', args, { windowsHide: true, timeout: WINDOWS_READ_EVERY_MS / 2 })).stdout;
+    } catch (error) {
+        console.warn('[system] PowerShell could not read the memory cache and temperature:', error.message);
     }
+    const read = (name) => Number(text.match(new RegExp(`^${name}=(\\d+)`, 'm'))?.[1]) || null;
+    const cacheBytes = read('cache');
+    const tenthsOfKelvin = read('temperature');
+    windowsReading.cacheMB = cacheBytes && Number((cacheBytes / 1024 / 1024).toFixed(2));
+    windowsReading.cpuTempC = tenthsOfKelvin && Number((tenthsOfKelvin / 10 - 273.15).toFixed(2));
+};
+
+const getCacheAndTemperature = async () => {
+    if (process.platform === 'win32') {
+        refreshWindowsReading(); // not awaited: the next request gets the new reading
+        return windowsReading;
+    }
+    const [cacheMB, cpuTempC] = await Promise.all([readLinuxCachedMemoryMB(), readLinuxCpuTemperatureC()]);
+    return { cacheMB, cpuTempC };
+};
+
+// How busy the processor is, in percent, measured over a quarter of a second.
+const getCpuUsagePercent = async () => {
+    const measure = () => os.cpus().reduce((sum, { times }) => ({
+        idle: sum.idle + times.idle,
+        total: sum.total + times.user + times.nice + times.sys + times.idle + times.irq
+    }), { idle: 0, total: 0 });
+    const before = measure();
+    await new Promise((resolve) => { setTimeout(resolve, 250); });
+    const after = measure();
+    const total = after.total - before.total;
+    return total > 0 ? Number(((1 - (after.idle - before.idle) / total) * 100).toFixed(2)) : 0;
 };
 
 const checkTargetHealth = async (target) => {
@@ -252,24 +302,20 @@ export const getStats = async (req, res) => {
 
 export const getRealtimeStats = async (req, res) => {
     try {
-        const cpuLoad = await new Promise((resolve) => {
-            osUtils.cpuUsage((v) => resolve(v));
-        });
-
         const totalMemBytes = os.totalmem();
         const freeMemBytes = os.freemem();
         const usedMemBytes = totalMemBytes - freeMemBytes;
-        const [cpuTempC, cacheMemoryMB] = await Promise.all([getCpuTemperatureC(), getCacheMemoryMB()]);
+        const [cpuUsage, { cpuTempC, cacheMB }] = await Promise.all([getCpuUsagePercent(), getCacheAndTemperature()]);
 
         res.json({
-            cpuUsage: Number((Number(cpuLoad) * 100).toFixed(2)),
+            cpuUsage,
             cpuTempC,
             ram: {
                 totalGB: Number((totalMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 usedGB: Number((usedMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 freeGB: Number((freeMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 usagePercent: Number(((usedMemBytes / totalMemBytes) * 100).toFixed(2)),
-                cacheMB: cacheMemoryMB
+                cacheMB
             },
             uptimeSec: os.uptime(),
             platform: os.platform(),
@@ -309,7 +355,7 @@ export const getPresetCommands = async (req, res) => {
 
 // These run shell commands on the server, so an admin login that leaks shouldn't be enough to
 // use them on the live site. Allowed in local development, or when ALLOW_SYSTEM_COMMANDS=true.
-const systemCommandsAllowed = () =>
+export const systemCommandsAllowed = () =>
     process.env.ALLOW_SYSTEM_COMMANDS === 'true' || (process.env.NODE_ENV !== 'production' && !process.env.VERCEL);
 
 export const runPresetCommand = async (req, res) => {
@@ -324,7 +370,7 @@ export const runPresetCommand = async (req, res) => {
     }
 
     try {
-        const { stdout, stderr } = await execAsync(selected.command);
+        const { stdout, stderr } = await runShellCommand(selected.command);
         res.json({
             message: `Executed: ${selected.label}`,
             stdout,

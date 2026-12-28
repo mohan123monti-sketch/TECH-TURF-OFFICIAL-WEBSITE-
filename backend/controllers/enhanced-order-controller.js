@@ -1,5 +1,11 @@
 // Enhanced Order Management Controller
-import { getAllOrders, getMyOrders, getOrderById, createOrder, updateOrderStatus, deleteOrder } from './order-controller.js';
+import { ORDER_STATUSES, changeOrder, normalizeOrder, orderAmounts, round2 } from './order-controller.js';
+import { promoDiscount } from './promo-controller.js';
+import { countPieces, readHeld, returnStock, takeStock } from '../services/stockService.js';
+import { clean } from '../utils/validate.js';
+
+const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+const paymentProblem = (value) => (value && !PAYMENT_STATUSES.includes(value) ? `Payment status must be one of: ${PAYMENT_STATUSES.join(', ')}` : null);
 
 // Enhanced order with additional fields
 export const getEnhancedOrders = async (req, res) => {
@@ -47,7 +53,7 @@ export const getEnhancedOrders = async (req, res) => {
         const orders = await req.db.all(query, params);
         
         // Parse items and add calculated fields
-        const enhancedOrders = orders.map(order => {
+        const enhancedOrders = orders.map(({ stockHeld, ...order }) => {
             const items = JSON.parse(order.items || '[]');
             return {
                 ...order,
@@ -66,6 +72,8 @@ export const getEnhancedOrders = async (req, res) => {
 export const updateEnhancedOrderStatus = async (req, res) => {
     const { status, payment_status, tracking_number, shipping_method, estimated_delivery, notes } = req.body;
     const orderId = req.params.id;
+    const problem = paymentProblem(payment_status);
+    if (problem) return res.status(400).json({ message: problem });
     
     try {
         // Get current order for history
@@ -74,14 +82,18 @@ export const updateEnhancedOrderStatus = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
         
+        if (status && status !== currentOrder.status) {
+            const result = await changeOrder(req, currentOrder, { status, reason: notes });
+            if (!result.order) return res.status(result.code).json({ message: result.message });
+        }
+        
         // Update order
         await req.db.run(`
             UPDATE orders SET 
-                status=?, payment_status=?, tracking_number=?, shipping_method=?, 
+                payment_status=?, tracking_number=?, shipping_method=?, 
                 estimated_delivery=?, notes=?, updated_at=CURRENT_TIMESTAMP
             WHERE id=?
         `, [
-            status || currentOrder.status,
             payment_status || currentOrder.payment_status,
             tracking_number || currentOrder.tracking_number,
             shipping_method || currentOrder.shipping_method,
@@ -109,39 +121,90 @@ export const updateEnhancedOrderStatus = async (req, res) => {
         }
         
         const updatedOrder = await req.db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
-        res.json(updatedOrder);
+        res.json(normalizeOrder(updatedOrder));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
+/**
+ * Checks the new item list of an order. Staff may set a price of their own (a price agreed with the
+ * customer); without one, the product's current price is used. Returns { items } or { message }.
+ */
+async function readItems(db, list) {
+    if (!Array.isArray(list) || !list.length) return { message: 'Send the items of the order as a list.' };
+    if (list.length > 50) return { message: 'Too many different items in one order.' };
+    const items = [];
+    for (const raw of list) {
+        const qty = Number(raw?.qty ?? raw?.quantity ?? 1);
+        if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { message: 'Each quantity must be a whole number, 1 or more.' };
+        const id = raw?.product ?? raw?.productId;
+        const product = id == null || id === '' ? null : await db.get('SELECT id, name, price, image_url FROM products WHERE id = ?', [Number(id)]);
+        if (id != null && id !== '' && !product) return { message: `Product ${clean(id, 20)} does not exist.` };
+        const price = raw.price == null || raw.price === '' ? (product ? Number(product.price) : NaN) : Number(raw.price);
+        if (!Number.isFinite(price) || price < 0) return { message: 'Each price must be a number, 0 or more.' };
+        const name = clean(raw.name, 200) || product?.name;
+        if (!name) return { message: 'Each item needs a product or a name.' };
+        items.push({ product: product ? String(product.id) : '', name, qty, price: round2(price), image: clean(raw.image, 500) || product?.image_url || '' });
+    }
+    return { items };
+}
+
 export const modifyOrderItems = async (req, res) => {
-    const { items, reason } = req.body;
+    const { reason } = req.body;
     const orderId = req.params.id;
+    const db = req.db;
     
     try {
-        const currentOrder = await req.db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
+        const currentOrder = await db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
         if (!currentOrder) {
             return res.status(404).json({ message: 'Order not found' });
         }
+        if (['Cancelled', 'Delivered'].includes(currentOrder.status)) {
+            return res.status(400).json({ message: `The items of a ${currentOrder.status.toLowerCase()} order cannot be changed.` });
+        }
+        const { items, message } = await readItems(db, req.body.items);
+        if (!items) return res.status(400).json({ message });
         
-        // Calculate new total
-        const newTotal = items.reduce((sum, item) => sum + (item.price * (item.qty || item.quantity || 1)), 0);
+        // The promo code the customer used still applies to the new items, even if it has ended since.
+        const subtotal = round2(items.reduce((sum, item) => sum + item.price * item.qty, 0));
+        const promo = currentOrder.promoCode && await db.get('SELECT * FROM promos WHERE upper(code) = upper(?)', [currentOrder.promoCode]);
+        const discount = promo ? promoDiscount(promo, subtotal) : Number(currentOrder.discountAmount) || 0;
+        const amounts = orderAmounts(subtotal, discount, Number(currentOrder.shippingPrice) || 0);
         
-        // Update order
-        await req.db.run(`
-            UPDATE orders SET items=?, totalPrice=?, updated_at=CURRENT_TIMESTAMP
-            WHERE id=?
-        `, [JSON.stringify(items), newTotal, orderId]);
+        // Take the extra pieces first; give back the ones no longer needed once the order is saved.
+        const before = readHeld(currentOrder), wanted = countPieces(items);
+        const extra = {}, spare = {}, kept = {};
+        for (const id of new Set([...Object.keys(before), ...Object.keys(wanted)])) {
+            const had = before[id] || 0, needs = wanted[id] || 0;
+            if (needs > had) extra[id] = needs - had;
+            if (had > needs) spare[id] = had - needs;
+            if (Math.min(had, needs)) kept[id] = Math.min(had, needs);
+        }
+        const stock = await takeStock(db, extra);
+        if (!stock.held) return res.status(400).json({ message: stock.message });
+        for (const [id, qty] of Object.entries(stock.held)) kept[id] = (kept[id] || 0) + qty;
+        
+        let saved;
+        try {
+            saved = await db.run(`
+                UPDATE orders SET items=?, itemsPrice=?, taxPrice=?, discountAmount=?, totalPrice=?, stockHeld=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=? AND status IS ? AND stockHeld IS ?
+            `, [JSON.stringify(items), amounts.itemsPrice, amounts.taxPrice, amounts.discountAmount, amounts.totalPrice, JSON.stringify(kept),
+                orderId, currentOrder.status, currentOrder.stockHeld]);
+        } finally {
+            await returnStock(db, saved?.changes ? spare : stock.held);
+        }
+        if (!saved.changes) return res.status(409).json({ message: 'This order was just changed by someone else. Please refresh and try again.' });
         
         // Record history
-        await req.db.run(`
+        await db.run(`
             INSERT INTO order_history (order_id, user_id, action, notes)
             VALUES (?, ?, ?, ?)
         `, [orderId, req.user.id, 'items_modified', reason || 'Order items modified']);
         
-        const updatedOrder = await req.db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
-        res.json(updatedOrder);
+        const updatedOrder = await db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
+        res.json(normalizeOrder(updatedOrder));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -166,6 +229,11 @@ export const getOrderHistory = async (req, res) => {
 // Bulk operations
 export const bulkUpdateOrderStatus = async (req, res) => {
     const { orderIds, status, payment_status, notes } = req.body;
+    if (!Array.isArray(orderIds) || !orderIds.length || orderIds.length > 500) return res.status(400).json({ message: 'Send the orders to change as a list of ids (500 at most).' });
+    if (!status && !payment_status) return res.status(400).json({ message: 'Choose a status or a payment status.' });
+    if (status && !ORDER_STATUSES.includes(status)) return res.status(400).json({ message: `Status must be one of: ${ORDER_STATUSES.join(', ')}` });
+    const problem = paymentProblem(payment_status);
+    if (problem) return res.status(400).json({ message: problem });
     
     try {
         const results = [];
@@ -177,10 +245,12 @@ export const bulkUpdateOrderStatus = async (req, res) => {
                 continue;
             }
             
-            await req.db.run(`
-                UPDATE orders SET status=?, payment_status=?, updated_at=CURRENT_TIMESTAMP
-                WHERE id=?
-            `, [status || currentOrder.status, payment_status || currentOrder.payment_status, orderId]);
+            if (status && status !== currentOrder.status) {
+                const result = await changeOrder(req, currentOrder, { status, reason: notes });
+                if (!result.order) { results.push({ orderId, success: false, error: result.message }); continue; }
+                if (status === 'Delivered') await req.db.run('UPDATE orders SET actual_delivery = CURRENT_DATE WHERE id = ?', [orderId]);
+            }
+            if (payment_status) await req.db.run('UPDATE orders SET payment_status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', [payment_status, orderId]);
             
             // Record history
             await req.db.run(`
@@ -195,7 +265,7 @@ export const bulkUpdateOrderStatus = async (req, res) => {
             results.push({ orderId, success: true });
         }
         
-        res.json({ message: 'Bulk update completed', results });
+        res.json({ message: `${results.filter((r) => r.success).length} of ${results.length} orders updated`, results });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
