@@ -194,13 +194,13 @@ async function loadRecentOrders() {
     if (!token) return;
 
     try {
-        const response = await fetch(`${apiBase}/orders/enhanced?limit=5`, {
+        const response = await fetch(`${apiBase}/admin/orders/enhanced`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
         if (response.ok) {
             const orders = await response.json();
-            renderRecentOrders(orders);
+            renderRecentOrders(orders.slice(0, 5));
         }
     } catch (error) {
         console.error('Error loading recent orders:', error);

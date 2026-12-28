@@ -172,15 +172,15 @@
                     </div>
                     <div>
                         <label class="block text-white mb-2 text-sm font-bold">Price *</label>
-                        <input type="number" name="price" step="0.01" required class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                        <input type="number" min="0" name="price" step="0.01" required class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
                     </div>
                     <div>
                         <label class="block text-white mb-2 text-sm font-bold">Stock *</label>
-                        <input type="number" name="stock" required class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                        <input type="number" min="0" name="stock" required class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
                     </div>
                     <div>
                         <label class="block text-white mb-2 text-sm font-bold">Low Stock Threshold</label>
-                        <input type="number" name="low_stock_threshold" value="5" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                        <input type="number" min="0" name="low_stock_threshold" value="5" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
                     </div>
                     <div>
                         <label class="block text-white mb-2 text-sm font-bold">Status</label>

@@ -2,6 +2,8 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { JWT_SECRET } from '../config/security.js';
 import { isPrivileged, hasPermission, isBlockedStatus } from '../config/roles.js';
+import { adminIpAllowed } from '../config/site-settings.js';
+import { clientIp } from './rate-limit.js';
 import { isWorkspaceKey, isWorkspaceArea, workspaceUser, logWorkspaceChange } from '../config/workspace-link.js';
 dotenv.config();
 
@@ -51,6 +53,8 @@ const loadUserFromToken = async (req) => {
     );
     if (!user) throw new AuthError(401, 'Not authorized, account no longer exists.');
     if (isBlockedStatus(user.account_status)) throw new AuthError(403, 'This account has been suspended.');
+
+    if (isPrivileged(user.role) && !adminIpAllowed(clientIp(req))) throw new AuthError(403, 'Admin accounts cannot be used from this network address.');
 
     req.user = { ...decoded, id: user.id, role: user.role || 'user', name: user.name, email: user.email };
     return true;

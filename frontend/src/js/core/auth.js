@@ -5,6 +5,7 @@ export const login = async (email, password) => {
 
     // If backend requires 2FA, don't set session yet but return the data for UI handling
     if (data.twoFactorRequired) {
+        sessionStorage.setItem('tt_two_step', data.twoStepToken); // proof of this step for verifyTwoStep
         return data;
     }
 
@@ -16,12 +17,13 @@ export const login = async (email, password) => {
     return data;
 };
 
-export const verifyTwoStep = async (email, otp = null, backupCode = null) => {
-    const payload = { email };
+export const verifyTwoStep = async (otp = null, backupCode = null) => {
+    const payload = { twoStepToken: sessionStorage.getItem('tt_two_step') };
     if (otp) payload.otp = otp;
     if (backupCode) payload.backupCode = backupCode;
 
     const data = await apiRequest('/auth/otp/verify-2step', 'POST', payload);
+    sessionStorage.removeItem('tt_two_step');
 
     localStorage.setItem('userInfo', JSON.stringify(data));
     localStorage.setItem('tt_token', data.token);

@@ -32,6 +32,7 @@ export const createClient = async (req, res) => {
         leadSource, referredBy, status, priorityLevel, assignedManagerId,
         communicationLog, ndaRequired, agreementSigned, permissionToShowcase, analyticalData
     } = req.body;
+    if (![fullName, phone, email].every((v) => String(v ?? '').trim())) return res.status(400).json({ message: 'Name, phone and email are required' });
 
     const db = req.db;
     try {
@@ -69,6 +70,7 @@ export const updateClient = async (req, res) => {
     try {
         const existing = await db.get('SELECT id FROM clients WHERE id = ?', [id]);
         if (!existing) return res.status(404).json({ message: 'Client not found' });
+        if (![body.fullName, body.phone, body.email].every((v) => String(v ?? '').trim())) return res.status(400).json({ message: 'Name, phone and email are required' });
 
         const sql = `UPDATE clients SET 
             fullName=?, companyName=?, clientType=?, phone=?, email=?, 
@@ -101,7 +103,8 @@ export const deleteClient = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM clients WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM clients WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Client not found' });
         res.json({ message: 'Client deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

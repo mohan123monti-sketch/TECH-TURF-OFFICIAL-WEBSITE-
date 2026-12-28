@@ -23,12 +23,13 @@ export const createUpdateTask = async (req, res) => {
 
     try {
         if (id) {
-            await db.run(
+            const changed = await db.run(
                 `UPDATE tasks SET 
                     project_id=?, user_id=?, title=?, description=?, status=?, 
                     priority=?, due_date=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
                 [project_id, user_id, title, description, status, priority, due_date, id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Task not found' });
             res.json({ id, title });
         } else {
             const result = await db.run(
@@ -48,7 +49,8 @@ export const deleteTask = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM tasks WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM tasks WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Task not found' });
         res.json({ message: 'Task deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

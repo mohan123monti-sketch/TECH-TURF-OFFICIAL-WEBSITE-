@@ -309,7 +309,7 @@ export const getPresetCommands = async (req, res) => {
 
 // These run shell commands on the server, so an admin login that leaks shouldn't be enough to
 // use them on the live site. Allowed in local development, or when ALLOW_SYSTEM_COMMANDS=true.
-const systemCommandsAllowed = () =>
+export const systemCommandsAllowed = () =>
     process.env.ALLOW_SYSTEM_COMMANDS === 'true' || (process.env.NODE_ENV !== 'production' && !process.env.VERCEL);
 
 export const runPresetCommand = async (req, res) => {

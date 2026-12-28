@@ -5,6 +5,9 @@
  *   $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run script:admin:reset
  *
  * Optional: $env:ADMIN_ROLE="admin" (default "superadmin").
+ * Locked out by "Require 2-step for admins" or "Allowed addresses" on the System Settings page?
+ * Also set $env:ADMIN_RESET_SECURITY="true" to switch both off, then restart the server.
+ *
  * The password must be at least 12 characters. There is no built-in default password.
  */
 import sqlite3 from 'sqlite3';
@@ -39,7 +42,7 @@ async function resetAdmin() {
     });
 
     const hashed = await bcrypt.hash(password, 10);
-    const user = await db.get('SELECT id FROM users WHERE email = ?', [email]);
+    const user = await db.get('SELECT id FROM users WHERE lower(email) = ?', [email]);
     if (user) {
         await db.run("UPDATE users SET password = ?, role = ?, account_status = 'active', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
             [hashed, role, user.id]);
@@ -48,6 +51,10 @@ async function resetAdmin() {
         await db.run("INSERT INTO users (name, email, password, role, account_status) VALUES (?, ?, ?, ?, 'active')",
             ['Admin', email, hashed, role]);
         console.log(`Created ${role} account for ${email}.`);
+    }
+    if (process.env.ADMIN_RESET_SECURITY === 'true') {
+        await db.run("DELETE FROM system_settings WHERE key = 'settings.security'");
+        console.log('The security settings are back to their defaults. Restart the server for this to take effect.');
     }
     await db.close();
 }

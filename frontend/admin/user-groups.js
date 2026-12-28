@@ -184,7 +184,7 @@ async function saveGroup(event) {
             body: JSON.stringify(groupData)
         });
         
-        if (!response.ok) throw new Error('Failed to save group');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to save group');
         
         window.showToast(editingGroupId ? 'Group updated successfully' : 'Group created successfully', 'success');
         closeGroupModal();
@@ -225,7 +225,7 @@ async function deleteGroup(groupId) {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        if (!response.ok) throw new Error('Failed to delete group');
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'Failed to delete group');
         
         window.showToast('Group deleted successfully', 'success');
         loadGroups();

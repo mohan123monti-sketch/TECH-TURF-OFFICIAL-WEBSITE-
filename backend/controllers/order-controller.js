@@ -1,6 +1,7 @@
 import { computePromo } from './promo-controller.js';
 import { clean } from '../utils/validate.js';
 import { hasPermission } from '../config/roles.js';
+import { countPieces, takeStock, returnStock, releaseOrderStock } from '../services/stockService.js';
 
 const parseJSONSafe = (value, fallback) => {
     if (value == null) return fallback;
@@ -12,7 +13,7 @@ const parseJSONSafe = (value, fallback) => {
     }
 };
 
-const normalizeOrder = (order) => {
+export const normalizeOrder = ({ stockHeld, ...order }) => {
     const items = parseJSONSafe(order.items, []);
     const shippingAddress = parseJSONSafe(order.shippingAddress, {});
     const normalized = {
@@ -73,7 +74,15 @@ export const getOrderById = async (req, res) => {
 };
 
 const TAX_RATE = 0.18; // GST shown at checkout
-const round2 = (n) => Math.round(n * 100) / 100;
+export const round2 = (n) => Math.round(n * 100) / 100;
+
+/** GST and total for an order. The discount never exceeds the price of the items. */
+export function orderAmounts(subtotal, discount = 0, shippingPrice = 0) {
+    const itemsPrice = round2(subtotal);
+    const discountAmount = round2(Math.min(Math.max(0, discount), itemsPrice));
+    const taxPrice = round2(itemsPrice * TAX_RATE);
+    return { itemsPrice, taxPrice, shippingPrice, discountAmount, totalPrice: round2(itemsPrice + taxPrice + shippingPrice - discountAmount) };
+}
 
 /**
  * Places an order for the signed-in customer.
@@ -135,33 +144,31 @@ export const createOrder = async (req, res) => {
             if (!p || (p.status && p.status !== 'active')) {
                 return res.status(400).json({ message: 'A product in your cart is no longer available. Please remove it and try again.' });
             }
-            if (p.stock != null && qty > Number(p.stock)) {
-                return res.status(400).json({ message: Number(p.stock) > 0 ? `Only ${p.stock} of "${p.name}" left in stock.` : `"${p.name}" is out of stock.` });
-            }
             const price = Number(p.price) || 0;
             items.push({ product: String(p.id), name: p.name, qty, price, image: p.image_url || '' });
             subtotal += price * qty;
         }
 
-        const itemsPrice = round2(subtotal);
-        let discountAmount = 0;
+        let discount = 0;
         let promoCode = '';
         if (code) {
-            const promo = await computePromo(req.db, code, itemsPrice);
+            const promo = await computePromo(req.db, code, round2(subtotal));
             if (!promo.promo) return res.status(promo.status).json({ message: promo.message });
-            discountAmount = promo.discount;
+            discount = promo.discount;
             promoCode = promo.promo.code;
         }
-        const taxPrice = round2(itemsPrice * TAX_RATE);
-        const shippingPrice = 0;
-        const totalPrice = round2(Math.max(0, itemsPrice + taxPrice + shippingPrice - discountAmount));
+        const { itemsPrice, taxPrice, shippingPrice, discountAmount, totalPrice } = orderAmounts(subtotal, discount);
+
+        // Last step before saving: from here the pieces belong to this order.
+        const stock = await takeStock(req.db, countPieces(items));
+        if (!stock.held) return res.status(400).json({ message: stock.message });
 
         const result = await req.db.run(
             `INSERT INTO orders (
                 user_id, items, totalPrice, paymentMethod, shippingAddress,
                 itemsPrice, taxPrice, shippingPrice, promoCode, discountAmount,
-                deliverySlot, orderNotes, giftMessage
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                deliverySlot, orderNotes, giftMessage, stockHeld
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 user_id,
                 JSON.stringify(items),
@@ -175,9 +182,10 @@ export const createOrder = async (req, res) => {
                 discountAmount,
                 deliverySlot,
                 orderNotes,
-                giftMessage
+                giftMessage,
+                JSON.stringify(stock.held)
             ]
-        );
+        ).catch(async (error) => { await returnStock(req.db, stock.held); throw error; });
         // Next TT-ORD-#### in one statement, so two orders at once can't get the same number.
         await req.db.run(
             `UPDATE orders SET orderCode = 'TT-ORD-' || printf('%04d',
@@ -192,7 +200,7 @@ export const createOrder = async (req, res) => {
     }
 };
 
-const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+export const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
 
 // Tell open pages (admin list, the customer's orders page) that an order changed.
 // This reaches every connected browser, so it carries ids and status only, no customer details.
@@ -205,66 +213,76 @@ const announceOrder = (req, order) => {
     });
 };
 
-export const updateOrderStatus = async (req, res) => {
-    const { status, isPaid, isDelivered } = req.body;
+/**
+ * Changes an order's status and its paid / delivered flags. Every endpoint that touches the status goes
+ * through here, so the rules, the stock and the live updates are the same everywhere.
+ * Returns { order } with the saved row, or { code, message } when the change is not allowed.
+ */
+export async function changeOrder(req, order, { status, isPaid, isDelivered, reason } = {}) {
+    const db = req.db;
     if (status !== undefined && !ORDER_STATUSES.includes(status)) {
-        return res.status(400).json({ message: `Status must be one of: ${ORDER_STATUSES.join(', ')}` });
+        return { code: 400, message: `Status must be one of: ${ORDER_STATUSES.join(', ')}` };
     }
-    // Cancelling has its own endpoint so the reason and time are recorded.
-    if (status === 'Cancelled') return cancelOrder(req, res);
+    const save = async (sql, params) => {
+        // "status IS ?": nobody else changed the order since it was read.
+        const result = await db.run(`UPDATE orders SET ${sql}, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IS ?`, [...params, order.id, order.status]);
+        if (!result.changes) return { code: 409, message: 'This order was just changed by someone else. Please refresh and try again.' };
+        if (status === 'Cancelled') await releaseOrderStock(db, order.id);
+        const saved = await db.get(`
+            SELECT o.*, u.name as userName, u.email as userEmail
+            FROM orders o LEFT JOIN users u ON o.user_id = u.id WHERE o.id = ?`, [order.id]);
+        announceOrder(req, saved);
+        return { order: saved };
+    };
+
+    if (status === 'Cancelled') {
+        if (order.status === 'Cancelled') return { code: 400, message: 'This order is already cancelled.' };
+        if (order.status === 'Delivered' || order.isDelivered) {
+            return { code: 400, message: 'Delivered orders cannot be cancelled. Use a return or refund instead.' };
+        }
+        const why = String(reason ?? '').trim().slice(0, 500);
+        return save("status='Cancelled', cancelReason=?, cancelledAt=CURRENT_TIMESTAMP, cancelledBy=?", [why || null, req.user?.id ?? null]);
+    }
+    if (order.status === 'Cancelled' && status) {
+        return { code: 400, message: 'This order was cancelled and cannot be moved to another status.' };
+    }
+    // Only change the flags that were sent; previously a status change reset isPaid/isDelivered to 0.
+    const nextStatus = status ?? order.status;
+    const nextPaid = isPaid === undefined ? order.isPaid : (isPaid ? 1 : 0);
+    const nextDelivered = isDelivered === undefined
+        ? (nextStatus === 'Delivered' ? 1 : order.isDelivered)
+        : (isDelivered ? 1 : 0);
+    return save('status=?, isPaid=?, isDelivered=?', [nextStatus, nextPaid, nextDelivered]);
+}
+
+const answerChange = async (req, res, change) => {
     try {
         const existing = await req.db.get('SELECT * FROM orders WHERE id = ?', [req.params.id]);
         if (!existing) return res.status(404).json({ message: 'Order not found' });
-        if (existing.status === 'Cancelled' && status && status !== 'Cancelled') {
-            return res.status(400).json({ message: 'This order was cancelled and cannot be moved to another status.' });
-        }
-        // Only change the flags that were sent; previously a status change reset isPaid/isDelivered to 0.
-        const nextStatus = status ?? existing.status;
-        const nextPaid = isPaid === undefined ? existing.isPaid : (isPaid ? 1 : 0);
-        const nextDelivered = isDelivered === undefined
-            ? (nextStatus === 'Delivered' ? 1 : existing.isDelivered)
-            : (isDelivered ? 1 : 0);
-        await req.db.run(
-            'UPDATE orders SET status=?, isPaid=?, isDelivered=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
-            [nextStatus, nextPaid, nextDelivered, req.params.id]
-        );
-        const updatedOrder = await req.db.get('SELECT * FROM orders WHERE id = ?', [req.params.id]);
-        announceOrder(req, updatedOrder);
-        res.json(normalizeOrder(updatedOrder));
+        const result = await changeOrder(req, existing, change);
+        if (!result.order) return res.status(result.code).json({ message: result.message });
+        res.json(normalizeOrder(result.order));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
+};
+
+export const updateOrderStatus = (req, res) => {
+    const { status, isPaid, isDelivered, reason } = req.body;
+    return answerChange(req, res, { status, isPaid, isDelivered, reason });
 };
 
 // @desc    Cancel an order (admin). Body: { reason?: string }
 // @route   POST /api/orders/:id/cancel
-export const cancelOrder = async (req, res) => {
-    const reason = String(req.body?.reason ?? '').trim().slice(0, 500);
-    try {
-        const order = await req.db.get('SELECT * FROM orders WHERE id = ?', [req.params.id]);
-        if (!order) return res.status(404).json({ message: 'Order not found' });
-        if (order.status === 'Cancelled') return res.status(400).json({ message: 'This order is already cancelled.' });
-        if (order.status === 'Delivered' || order.isDelivered) {
-            return res.status(400).json({ message: 'Delivered orders cannot be cancelled. Use a return or refund instead.' });
-        }
-        await req.db.run(
-            `UPDATE orders SET status='Cancelled', cancelReason=?, cancelledAt=CURRENT_TIMESTAMP, cancelledBy=?,
-             updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-            [reason || null, req.user?.id ?? null, req.params.id]
-        );
-        const updatedOrder = await req.db.get(`
-            SELECT o.*, u.name as userName, u.email as userEmail
-            FROM orders o LEFT JOIN users u ON o.user_id = u.id WHERE o.id = ?`, [req.params.id]);
-        announceOrder(req, updatedOrder);
-        res.json(normalizeOrder(updatedOrder));
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
+export const cancelOrder = (req, res) => answerChange(req, res, { status: 'Cancelled', reason: req.body?.reason });
 
 export const deleteOrder = async (req, res) => {
     try {
-        await req.db.run('DELETE FROM orders WHERE id = ?', [req.params.id]);
+        const order = await req.db.get('SELECT id, status FROM orders WHERE id = ?', [req.params.id]);
+        if (!order) return res.status(404).json({ message: 'Order not found' });
+        // Not sent yet: the pieces are still in the shop. After that they are with the customer.
+        if (['Pending', 'Processing'].includes(order.status)) await releaseOrderStock(req.db, order.id);
+        await req.db.run('DELETE FROM orders WHERE id = ?', [order.id]);
         res.json({ message: 'Order deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });

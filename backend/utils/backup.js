@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { siteSettings } from '../config/site-settings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** Folder for backup copies: BACKUP_DIR, or backend/backups (ignored by git). */
 export const backupDir = () => path.resolve(process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups'));
-const keepCount = () => Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
+const keepCount = () => siteSettings().backup.retention; // System Settings page; BACKUP_KEEP until it is set there
 const NAME_RE = /^tt-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(-\d+)?\.sqlite$/;
 
 /** Backup files, newest first. */
@@ -28,7 +29,7 @@ export function backupPath(filename) {
 
 /**
  * Writes a consistent copy of the live database with SQLite's VACUUM INTO (safe while the
- * site is running, unlike copying the file), then deletes the oldest copies beyond BACKUP_KEEP.
+ * site is running, unlike copying the file), then deletes the oldest copies beyond the number to keep.
  */
 export async function createBackup(db) {
     const dir = backupDir();

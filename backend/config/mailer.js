@@ -18,6 +18,8 @@ const host = (process.env.SMTP_HOST || '').trim();
 const port = Number(process.env.SMTP_PORT) || 587;
 
 export const mailConfigured = Boolean(user && pass);
+/** What the System Settings page shows. Never includes the password. */
+export const mailInfo = { configured: mailConfigured, smtpServer: host || 'smtp.gmail.com', smtpPort: host ? port : 465, username: user };
 export const mailFrom = process.env.EMAIL_FROM || (user ? `"Tech Turf" <${user}>` : '');
 
 const transporter = nodemailer.createTransport(host

@@ -111,7 +111,7 @@ export const updateEmployee = async (req, res) => {
     const body = req.body;
     const db = req.db;
     try {
-        await db.run(
+        const changed = await db.run(
             `UPDATE employees SET 
                 name=?, phone=?, position=?, department=?, salary=?, 
                 joining_date=?, bio=?, skills=?, social_links=?, profile_image=?,
@@ -122,6 +122,7 @@ export const updateEmployee = async (req, res) => {
                 JSON.stringify(body.social_links), body.profile_image, id
             ]
         );
+        if (!changed.changes) return res.status(404).json({ message: 'Employee not found' });
         res.json({ message: 'Employee updated successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });

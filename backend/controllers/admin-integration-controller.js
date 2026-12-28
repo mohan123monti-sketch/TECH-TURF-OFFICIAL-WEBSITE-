@@ -1,25 +1,16 @@
 // Admin Integration Controller - Complete functionality for enhanced admin features
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const SCHEMA_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'database', 'enhanced-schema.sql');
 
 // Initialize enhanced database schema
 export const initializeDatabase = async (req, res) => {
     try {
-        const db = req.db;
-        
-        // Read and execute the enhanced schema
-        const schemaPath = path.resolve(process.cwd(), 'backend/database/enhanced-schema.sql');
-        const schema = fs.readFileSync(schemaPath, 'utf8');
-        
-        // Split schema into individual statements
-        const statements = schema.split(';').filter(stmt => stmt.trim());
-        
-        // Execute each statement
-        for (const statement of statements) {
-            if (statement.trim()) {
-                await db.run(statement);
-            }
-        }
+        // Every statement is "create if missing", so running it again changes nothing.
+        const statements = fs.readFileSync(SCHEMA_PATH, 'utf8').split(/;\s*(?:\r?\n|$)/).filter(stmt => stmt.replace(/--.*$/gm, '').trim());
+        for (const statement of statements) await req.db.run(statement);
         
         res.json({ 
             message: 'Enhanced database schema initialized successfully',
@@ -33,25 +24,21 @@ export const initializeDatabase = async (req, res) => {
 
 // Test table existence
 export const testTable = async (req, res) => {
+    const { tableName } = req.params;
     try {
-        const db = req.db;
-        const { tableName } = req.params;
-        
-        // Check if table exists and has data
-        const result = await db.get(`SELECT COUNT(*) as count FROM ${tableName}`);
+        // Only the exact name of an existing table may go into the query.
+        const table = await req.db.get("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [tableName]);
+        if (!table) return res.status(404).json({ table: tableName, exists: false, error: 'This table does not exist' });
+        const result = await req.db.get(`SELECT COUNT(*) as count FROM "${table.name.replace(/"/g, '""')}"`);
         
         res.json({
-            table: tableName,
+            table: table.name,
             exists: true,
             recordCount: result.count,
             status: 'accessible'
         });
     } catch (error) {
-        res.status(404).json({ 
-            table: req.params.tableName,
-            exists: false,
-            error: error.message 
-        });
+        res.status(500).json({ message: error.message });
     }
 };
 
@@ -208,40 +195,36 @@ export const getSystemStatus = async (req, res) => {
     }
 };
 
-// Create sample data for testing
+// Create sample data for testing. Never on the live site: it adds made-up branches and visits to the real figures.
 export const createSampleData = async (req, res) => {
+    if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+        return res.status(403).json({ message: 'Sample data can only be added on a test copy, not on the live site.' });
+    }
     try {
         const db = req.db;
         
-        // Create sample branches
-        await db.run(`
-            INSERT OR IGNORE INTO branches (name, address, phone, email, manager_name, status) VALUES
-            ('Main Branch', '123 Tech Street, Mumbai', '+91-9876543210', 'main@techturf.com', 'John Doe', 'active'),
-            ('Branch 2', '456 Innovation Road, Bangalore', '+91-9876543211', 'branch2@techturf.com', 'Jane Smith', 'active'),
-            ('Branch 3', '789 Digital Avenue, Delhi', '+91-9876543212', 'branch3@techturf.com', 'Mike Johnson', 'inactive')
+        const branches = await db.run(`
+            INSERT OR IGNORE INTO branches (name, address, phone, email, status) VALUES
+            ('Main Branch', '123 Tech Street, Mumbai', '+91-9876543210', 'main@techturf.com', 'active'),
+            ('Branch 2', '456 Innovation Road, Bangalore', '+91-9876543211', 'branch2@techturf.com', 'active'),
+            ('Branch 3', '789 Digital Avenue, Delhi', '+91-9876543212', 'branch3@techturf.com', 'inactive')
         `);
         
-        // Create sample analytics events
-        const events = [];
-        for (let i = 0; i < 100; i++) {
-            events.push([
-                ['page_view', Math.floor(Math.random() * 10) + 1, `session_${Math.floor(Math.random() * 50)}`, 'product', Math.floor(Math.random() * 20) + 1, `{"timestamp": "${new Date().toISOString()}"}`],
-                ['user_action', Math.floor(Math.random() * 10) + 1, `session_${Math.floor(Math.random() * 50)}`, 'order', Math.floor(Math.random() * 15) + 1, `{"action": "view"}`],
-                ['system_event', null, `session_${Math.floor(Math.random() * 50)}`, 'system', null, `{"event": "login"}`]
-            ][Math.floor(Math.random() * 3)]);
-        }
-        
-        for (const [eventType, userId, sessionId, resourceType, resourceId, metadata] of events) {
-            await db.run(`
-                INSERT INTO analytics_events (event_type, user_id, session_id, resource_type, resource_id, metadata)
-                VALUES (?, ?, ?, ?, ?, ?)
-            `, [eventType, userId, sessionId, resourceType, resourceId, metadata]);
+        const users = await db.all('SELECT id FROM users LIMIT 50');
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        const events = 100;
+        for (let i = 0; i < events; i++) {
+            const type = pick(['page_view', 'user_action', 'system_event']);
+            await db.run('INSERT INTO analytics_events (event_type, user_id, session_id, properties) VALUES (?, ?, ?, ?)', [
+                type, type === 'system_event' ? null : pick(users)?.id ?? null,
+                `session_${Math.floor(Math.random() * 50)}`, JSON.stringify({ sample: true })
+            ]);
         }
         
         res.json({
             message: 'Sample data created successfully',
-            branches: 3,
-            analyticsEvents: 100
+            branches: branches.changes,
+            analyticsEvents: events
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

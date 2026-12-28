@@ -6,12 +6,18 @@ let editingProductId = null;
 const apiBase = window.API_BASE_URL || window.__TECHTURF_API_BASE__ || 'http://localhost:5001/api';
 const apiOrigin = new URL(apiBase).origin;
 
+// The address as it is saved: a full web address, or a path such as /uploads/... or /assets/...
+// The API's own address is never saved, so pictures keep working when the site moves to another host.
+function cleanImagePath(url) {
+    const value = String(url || '').trim().replace(/\\/g, '/');
+    if (!value || /^data:image\//i.test(value) || /^https?:\/\//i.test(value) || value.startsWith('/')) return value;
+    return `/${value}`;
+}
+
+// The address to show it from: only uploaded files are on the backend, the site's own pictures are on this address.
 function normalizeProductImageUrl(url) {
-    if (!url) return '';
-    const value = String(url).trim().replace(/\\/g, '/');
-    if (!value) return '';
-    if (/^data:image\//i.test(value) || /^https?:\/\//i.test(value) || value.startsWith('//')) return value;
-    return value.startsWith('/') ? `${apiOrigin}${value}` : `${apiOrigin}/${value}`;
+    const path = cleanImagePath(url);
+    return path.startsWith('/uploads/') ? `${apiOrigin}${path}` : path;
 }
 
 async function loadProducts() {
@@ -80,6 +86,10 @@ function openProductModal(productId = null) {
 
     editingProductId = productId;
 
+    // Start empty each time, so a file chosen for one product is never uploaded for the next one.
+    form.reset();
+    document.getElementById('imagePreviewContainer').classList.add('hidden');
+
     if (productId) {
         const product = products.find(p => String(p.id) === String(productId));
         title.textContent = 'Edit Product';
@@ -92,7 +102,6 @@ function openProductModal(productId = null) {
         form.imageUrl.value = product.imageUrl || product.image_url || '';
     } else {
         title.textContent = 'Add New Product';
-        form.reset();
     }
 
     modal.classList.remove('hidden');
@@ -133,7 +142,7 @@ async function saveProduct(event) {
 
             if (uploadResponse.ok) {
                 const uploadData = await uploadResponse.json();
-                imageUrl = normalizeProductImageUrl(uploadData.imageUrl || uploadData.url || imageUrl);
+                imageUrl = uploadData.imageUrl || uploadData.url || imageUrl;
             } else {
                 window.showToast('Failed to upload image', 'error');
                 signinButton.disabled = false;
@@ -156,8 +165,8 @@ async function saveProduct(event) {
         stock: parseInt(form.stock.value),
         category: form.category.value,
         branch: form.branch.value,
-        imageUrl: normalizeProductImageUrl(imageUrl),
-        image_url: normalizeProductImageUrl(imageUrl)
+        imageUrl: cleanImagePath(imageUrl),
+        image_url: cleanImagePath(imageUrl)
     };
 
     try {

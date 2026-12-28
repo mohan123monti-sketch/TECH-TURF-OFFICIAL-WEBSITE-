@@ -13,6 +13,7 @@
         "script:admin:reset": "node scripts/admin/reset-admin.js",
         "script:test:brand": "node scripts/tests/test-brand.js",
         "script:test:login-api": "node scripts/tests/test-login-api.js",
+        "script:test:api": "node scripts/tests/api-test.js",
         "script:db:sample-products": "node scripts/db/sample-products.js",
         "script:db:sample-products:remove": "node scripts/db/sample-products.js --remove",
         "script:db:backup": "node scripts/db/backup.js"

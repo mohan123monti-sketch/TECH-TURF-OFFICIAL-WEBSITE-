@@ -46,34 +46,27 @@
                         <!-- Email Configuration -->
                         <div class="iphone-glass rounded-[2rem] p-6 border border-white/5">
                             <div class="flex justify-between items-center mb-6">
-                                <h3 class="text-lg font-black text-white">Email Configuration</h3>
+                                <h3 class="text-lg font-black text-white">Email</h3>
                                 <i data-lucide="mail" class="w-5 h-5 text-blue-500"></i>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">SMTP Server</label>
-                                    <input type="text" id="smtp-server" placeholder="smtp.gmail.com" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Mail server</span>
+                                    <span id="email-server" class="text-sm text-white text-right break-all">…</span>
                                 </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">SMTP Port</label>
-                                    <input type="number" id="smtp-port" placeholder="587" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Account</span>
+                                    <span id="email-account" class="text-sm text-white text-right break-all">…</span>
                                 </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Email Username</label>
-                                    <input type="email" id="email-username" placeholder="admin@techturf.com" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
-                                </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Email Password</label>
-                                    <input type="password" id="email-password" placeholder="Enter password" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
-                                </div>
-                                <div class="md:col-span-2">
-                                    <label class="block text-white mb-2 text-sm font-bold">From Email</label>
-                                    <input type="email" id="from-email" placeholder="noreply@techturf.com" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Status</span>
+                                    <span id="email-state" class="text-sm text-white text-right break-all">…</span>
                                 </div>
                             </div>
+                            <p class="text-xs text-gray-400 mt-4">Set in backend/.env (EMAIL_USER, EMAIL_PASS, SMTP_HOST, SMTP_PORT). Restart the server after changing it.</p>
                             <div class="mt-4">
                                 <button onclick="testEmailConfig()" class="iphone-glass text-blue-400 px-4 py-2 rounded-xl flex items-center hover:bg-white/10 transition-all font-bold">
-                                    <i data-lucide="send" class="w-4 h-4 mr-2"></i> Test Email Configuration
+                                    <i data-lucide="send" class="w-4 h-4 mr-2"></i> Test Email Sign-in
                                 </button>
                             </div>
                         </div>
@@ -104,12 +97,17 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Backup Retention (days)</label>
-                                    <input type="number" id="backup-retention" placeholder="30" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                    <label for="backup-retention" class="block text-white mb-2 text-sm font-bold">Backups to Keep</label>
+                                    <input type="number" id="backup-retention" min="1" max="365" step="1" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                    <p class="text-xs text-gray-400 mt-2">The oldest copies are deleted when a new one is made.</p>
                                 </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Backup Location</label>
-                                    <input type="text" id="backup-location" placeholder="/backups" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Saved in</span>
+                                    <span id="backup-location" class="text-sm text-white text-right break-all">…</span>
+                                </div>
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Newest backup</span>
+                                    <span id="backup-last" class="text-sm text-white text-right break-all">…</span>
                                 </div>
                             </div>
                         </div>
@@ -117,33 +115,20 @@
                         <!-- API Configuration -->
                         <div class="iphone-glass rounded-[2rem] p-6 border border-white/5">
                             <div class="flex justify-between items-center mb-6">
-                                <h3 class="text-lg font-black text-white">API Configuration</h3>
+                                <h3 class="text-lg font-black text-white">Connections</h3>
                                 <i data-lucide="key" class="w-5 h-5 text-purple-500"></i>
                             </div>
-                            <div class="space-y-4">
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">API Rate Limit (requests/hour)</label>
-                                    <input type="number" id="api-rate-limit" placeholder="1000" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Websites that may use the API</span>
+                                    <span id="api-origins" class="text-sm text-white text-right break-all">…</span>
                                 </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">JWT Secret</label>
-                                    <input type="password" id="jwt-secret" placeholder="Enter JWT secret" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <p class="text-sm font-medium text-white">Enable API Key Authentication</p>
-                                        <p class="text-xs text-gray-400">Allow API key based authentication</p>
-                                    </div>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="api-key-auth" class="sr-only peer">
-                                        <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
-                                    </label>
-                                </div>
-                                <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">CORS Origins</label>
-                                    <textarea id="cors-origins" rows="3" placeholder="http://localhost:3000, https://techturf.com" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10"></textarea>
+                                <div class="flex justify-between items-center gap-4">
+                                    <span class="text-sm text-gray-400">Tech Turf Workspace link</span>
+                                    <span id="api-workspace" class="text-sm text-white text-right break-all">…</span>
                                 </div>
                             </div>
+                            <p class="text-xs text-gray-400 mt-4">Set in backend/.env (CORS_ORIGIN, WORKSPACE_API_KEY). Restart the server after changing it.</p>
                         </div>
 
                         <!-- Security Settings -->
@@ -155,8 +140,8 @@
                             <div class="space-y-4">
                                 <div class="flex items-center justify-between">
                                     <div>
-                                        <p class="text-sm font-medium text-white">Two-Factor Authentication</p>
-                                        <p class="text-xs text-gray-400">Require 2FA for admin accounts</p>
+                                        <p class="text-sm font-medium text-white">2-Step Sign-in for Admins</p>
+                                        <p class="text-xs text-gray-400">Admins also enter a code sent to their email when they sign in</p>
                                     </div>
                                     <label class="relative inline-flex items-center cursor-pointer">
                                         <input type="checkbox" id="require-2fa" class="sr-only peer">
@@ -166,18 +151,19 @@
                                 <div>
                                     <label class="block text-white mb-2 text-sm font-bold">Password Policy</label>
                                     <select id="password-policy" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white">
-                                        <option value="basic">Basic (6+ characters)</option>
-                                        <option value="medium">Medium (8+ chars, 1 number)</option>
-                                        <option value="strong">Strong (8+ chars, 1 number, 1 symbol)</option>
+                                        <option value="standard">Standard (8+ characters with a letter and a number)</option>
+                                        <option value="strong">Strong (also a symbol)</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Session Timeout (minutes)</label>
-                                    <input type="number" id="session-timeout" placeholder="30" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                    <label class="block text-white mb-2 text-sm font-bold">Admin Sign-in Lasts (hours)</label>
+                                    <input type="number" id="session-timeout" min="1" max="720" step="1" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10">
+                                    <p class="text-xs text-gray-400 mt-2">Applies from the next sign-in. 168 hours is one week.</p>
                                 </div>
                                 <div>
-                                    <label class="block text-white mb-2 text-sm font-bold">Allowed IP Addresses</label>
-                                    <textarea id="allowed-ips" rows="3" placeholder="192.168.1.1, 10.0.0.1" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10"></textarea>
+                                    <label class="block text-white mb-2 text-sm font-bold">Addresses Admins May Sign In From</label>
+                                    <textarea id="allowed-ips" rows="3" placeholder="Empty: any address" class="w-full iphone-glass border border-white/10 rounded-xl px-4 py-3 text-sm bg-white/5 text-white placeholder-gray-500 focus:bg-white/10"></textarea>
+                                    <p class="text-xs text-gray-400 mt-2">IP addresses, separated by commas. Yours is <span id="your-ip">…</span>. Home connections change address now and then, so leave this empty unless your office has a fixed one.</p>
                                 </div>
                             </div>
                         </div>
@@ -194,23 +180,23 @@
                             <div class="space-y-4">
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-white">Server Status</span>
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">Online</span>
+                                    <span id="health-server" class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-500/10 text-gray-500">Checking...</span>
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-white">Database</span>
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">Connected</span>
+                                    <span id="health-database" class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-500/10 text-gray-500">Checking...</span>
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-white">API Endpoints</span>
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">Active</span>
+                                    <span id="health-api" class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-500/10 text-gray-500">Checking...</span>
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-white">Storage</span>
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-500/10 text-yellow-500">65% Used</span>
+                                    <span id="health-storage" class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-500/10 text-gray-500">Checking...</span>
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-sm text-white">Memory</span>
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">42% Used</span>
+                                    <span id="health-memory" class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-500/10 text-gray-500">Checking...</span>
                                 </div>
                             </div>
                         </div>

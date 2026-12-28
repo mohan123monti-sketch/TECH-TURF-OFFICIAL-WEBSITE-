@@ -153,7 +153,8 @@ const SocialLogin = {
             }
 
             if (data.twoFactorRequired) {
-                window.showMessage?.('info', '2-Step Verification Active. Check Email.');
+                sessionStorage.setItem('tt_two_step', data.twoStepToken); // pages/login.html sends it with the code
+                window.showMessage?.('info', data.message || '2-Step Verification Active. Check Email.');
                 // Simulate updating UI state for 2FA by reloading with params, 
                 // or if updateUIForState is available in global scope:
                 if (typeof window.updateUIForState === 'function') {

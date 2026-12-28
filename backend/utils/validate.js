@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { siteSettings } from '../config/site-settings.js';
 
 /** Shared server-side checks. The browser checks forms too, but anyone can skip those. */
 
@@ -16,6 +17,7 @@ export function passwordProblem(password) {
     if (p.length < 8) return 'Password must be at least 8 characters.';
     if (p.length > 128) return 'Password must be at most 128 characters.';
     if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'Password must include at least one letter and one number.';
+    if (siteSettings().security.passwordPolicy === 'strong' && !/[^A-Za-z0-9\s]/.test(p)) return 'Password must include at least one symbol, such as ! or #.';
     if (COMMON_PASSWORDS.has(p.toLowerCase())) return 'That password is too common. Please choose another.';
     return null;
 }

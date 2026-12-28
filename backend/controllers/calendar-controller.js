@@ -67,7 +67,8 @@ export const deleteTask = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM planner_tasks WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM planner_tasks WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Task not found' });
         res.json({ message: 'Task deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -94,10 +95,11 @@ export const createUpdateGoal = async (req, res) => {
 
     try {
         if (id) {
-            await db.run(
+            const changed = await db.run(
                 'UPDATE goals SET type=?, description=?, parentGoalId=?, progress=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
                 [type, description, parentGoalId, progress, id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Goal not found' });
             res.json({ id, description });
         } else {
             const result = await db.run(
@@ -123,23 +125,36 @@ export const getProjects = async (req, res) => {
     }
 };
 
+// Every project belongs to a client. Projects from the calendar are the team's own, so they go under one
+// "internal" client, made the first time it is needed.
+const internalClient = async (db) => {
+    const existing = await db.get("SELECT id FROM clients WHERE clientType = 'internal' ORDER BY id LIMIT 1");
+    if (existing) return existing.id;
+    const made = await db.run("INSERT INTO clients (fullName, clientType, phone, email, status) VALUES ('Tech Turf (internal projects)', 'internal', '', '', 'active')");
+    return made.lastID;
+};
+
 export const createUpdateProject = async (req, res) => {
     const db = req.db;
     const userId = req.user.id;
     const { id } = req.params;
-    const { name, status, revenue, notes } = req.body;
+    const { client_id, name, status, revenue, notes } = req.body;
 
     try {
         if (id) {
-            await db.run(
-                'UPDATE projects SET name=?, status=?, revenue=?, notes=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
-                [name, status, revenue, notes, id]
+            const changed = await db.run(
+                `UPDATE projects SET name=COALESCE(?, name), status=COALESCE(?, status), revenue=COALESCE(?, revenue),
+                 notes=COALESCE(?, notes), updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+                [name || null, status, revenue, notes, id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Project not found' });
             res.json({ id, name });
         } else {
+            if (!name) return res.status(400).json({ message: 'A project name is required' });
+            const clientId = client_id || await internalClient(db);
             const result = await db.run(
-                'INSERT INTO projects (user_id, name, status, revenue, notes) VALUES (?, ?, ?, ?, ?)',
-                [userId, name, status, revenue || 0, notes]
+                'INSERT INTO projects (client_id, user_id, name, status, revenue, notes) VALUES (?, ?, ?, ?, ?, ?)',
+                [clientId, userId, name, status || 'pending', revenue || 0, notes]
             );
             res.status(201).json({ id: result.lastID, name });
         }
@@ -168,10 +183,11 @@ export const createUpdateHealth = async (req, res) => {
 
     try {
         if (id) {
-            await db.run(
+            const changed = await db.run(
                 'UPDATE health_logs SET date=?, sleepHours=?, workoutDone=?, mood=?, energy=?, studyHours=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
                 [date, sleepHours, workoutDone ? 1 : 0, mood, energy, studyHours, id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Health entry not found' });
             res.json({ id, date });
         } else {
             const result = await db.run(
@@ -210,10 +226,11 @@ export const createUpdateReflection = async (req, res) => {
 
     try {
         if (id) {
-            await db.run(
+            const changed = await db.run(
                 'UPDATE reflections SET date=?, text=?, wins=?, blockers=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
                 [date, text, JSON.stringify(wins), JSON.stringify(blockers), id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Reflection not found' });
             res.json({ id, date });
         } else {
             const result = await db.run(
@@ -258,7 +275,8 @@ export const deletePlannerBlock = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM planner_blocks WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM planner_blocks WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Block not found' });
         res.json({ message: 'Block deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -290,10 +308,11 @@ export const createUpdateNote = async (req, res) => {
 
     try {
         if (id) {
-            await db.run(
+            const changed = await db.run(
                 'UPDATE notes SET title=?, content=?, tags=?, isPinned=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
                 [title, content, JSON.stringify(tags), isPinned ? 1 : 0, id]
             );
+            if (!changed.changes) return res.status(404).json({ message: 'Note not found' });
             res.json({ id, title });
         } else {
             const result = await db.run(
@@ -311,7 +330,8 @@ export const deleteNote = async (req, res) => {
     const { id } = req.params;
     const db = req.db;
     try {
-        await db.run('DELETE FROM notes WHERE id = ?', [id]);
+        const changed = await db.run('DELETE FROM notes WHERE id = ?', [id]);
+        if (!changed.changes) return res.status(404).json({ message: 'Note not found' });
         res.json({ message: 'Note deleted' });
     } catch (error) {
         res.status(500).json({ message: error.message });
