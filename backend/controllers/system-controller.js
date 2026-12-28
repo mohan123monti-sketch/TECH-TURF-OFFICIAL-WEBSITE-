@@ -36,19 +36,41 @@ import { promisify } from 'util';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
+import dotenv from 'dotenv';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
 const ROOT_PATH = 'C:\\HOSTING\\Final Version';
 
-const killPortCommand = (port) => `for /f "tokens=5" %a in ('netstat -aon ^| findstr :${port} ^| findstr LISTENING') do taskkill /F /PID %a`;
-const startInNewWindowCommand = (title, cwd, startCommand) => `cd /d "${cwd}" & start "${title}" cmd /k "${startCommand}"`;
+// The space after the port keeps 5001 from also matching 50010 to 50019. The brackets end the loop, so the
+// commands after it also run when nothing uses the port.
+const killPortCommand = (port) => `(for /f "tokens=5" %a in ('netstat -aon ^| findstr /C:":${port} " ^| findstr LISTENING') do taskkill /F /PID %a)`;
+const startInNewWindowCommand = (title, cwd, startCommand) => `cd /d "${cwd}" && start "${title}" cmd /k "${startCommand}"`;
+
+// Usually the backend is restarting itself, and Windows closes a server's own child processes together with it.
+// The new window is not one of those, so it does all the work: wait until this answer has reached the page, stop
+// whatever uses the port, then start this project's backend.
+const BACKEND_PORT = 5001;
+const restartBackendCommand = startInNewWindowCommand(`Unified Backend :${BACKEND_PORT}`, BACKEND_DIR,
+    `ping -n 3 127.0.0.1 >nul & ${killPortCommand(BACKEND_PORT)} & set "PORT=${BACKEND_PORT}" & npm run dev`);
+
+// Commands don't get the values this server took from .env, so a restarted backend reads the file afresh.
+const envFileValues = dotenv.config({ path: path.join(BACKEND_DIR, '.env') }).parsed || {};
+const commandEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name, value]) => envFileValues[name] !== value));
+
+// Waits for the command itself. exec() alone would also wait until any window the command opened is closed.
+const runShellCommand = (command) => new Promise((resolve, reject) => {
+    const child = exec(command, { env: commandEnv() }, (error, stdout, stderr) => (
+        error ? reject(Object.assign(error, { stdout, stderr })) : resolve({ stdout, stderr })
+    ));
+    child.on('exit', () => setTimeout(() => { child.stdout.destroy(); child.stderr.destroy(); }, 250));
+});
 
 const PRESET_COMMANDS = {
     restart_unified_backend: {
         label: 'Restart Unified Backend',
-        description: 'Stops process on port 5001 and restarts backend dev server.',
-        command: `${killPortCommand(5000)} & ${startInNewWindowCommand('Unified Backend :5000', 'C:\\HOSTING\\Final Version\\TECH TURF-O.1\\backend', 'set PORT=5001 && set FRONTEND_BASE_URL=http://localhost:3601 && npm run dev')}`
+        description: 'Stops the process on port 5001 and starts this project\'s backend again in a new window.',
+        command: restartBackendCommand
     },
     restart_brand_pilot: {
         label: 'Restart Brand Pilot',
@@ -108,7 +130,7 @@ const PRESET_COMMANDS = {
 };
 
 const HEALTH_TARGETS = [
-    { key: 'backend', name: 'Unified Backend', url: 'http://localhost:5001/', restartCommandId: 'restart_unified_backend' },
+    { key: 'backend', name: 'Unified Backend', url: `http://localhost:${BACKEND_PORT}/health`, restartCommandId: 'restart_unified_backend' },
     { key: 'brand', name: 'Brand Pilot', url: 'http://localhost:3200/', restartCommandId: 'restart_brand_pilot' },
     { key: 'calander', name: 'CALANDER', url: 'http://localhost:5190/', restartCommandId: 'restart_calander' },
     { key: 'crm', name: 'CRM Frontend', url: 'http://localhost:3100/', restartCommandId: 'restart_crm_frontend' },
@@ -348,7 +370,7 @@ export const runPresetCommand = async (req, res) => {
     }
 
     try {
-        const { stdout, stderr } = await execAsync(selected.command);
+        const { stdout, stderr } = await runShellCommand(selected.command);
         res.json({
             message: `Executed: ${selected.label}`,
             stdout,
