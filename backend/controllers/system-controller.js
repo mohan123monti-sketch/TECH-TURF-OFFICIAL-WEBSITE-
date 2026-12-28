@@ -31,14 +31,14 @@ export const updateAdminPanelUrl = async (req, res) => {
 };
 // SYSTEM CONTROLLER
 import os from 'os';
-import osUtils from 'os-utils';
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const ROOT_PATH = 'C:\\HOSTING\\Final Version';
 
 const killPortCommand = (port) => `for /f "tokens=5" %a in ('netstat -aon ^| findstr :${port} ^| findstr LISTENING') do taskkill /F /PID %a`;
@@ -126,36 +126,64 @@ const readLinuxCachedMemoryMB = async () => {
     }
 };
 
-const getCacheMemoryMB = async () => {
+const readLinuxCpuTemperatureC = async () => {
     try {
-        if (process.platform === 'win32') {
-            const { stdout } = await execAsync('powershell -NoProfile -Command "(Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).CacheBytes"');
-            const bytes = Number(String(stdout).trim().split(/\s+/)[0]);
-            if (!Number.isFinite(bytes)) return null;
-            return Number((bytes / 1024 / 1024).toFixed(2));
-        }
-        return await readLinuxCachedMemoryMB();
+        const temp = Number(String(await fs.readFile('/sys/class/thermal/thermal_zone0/temp', 'utf8')).trim());
+        return Number.isFinite(temp) && temp > 0 ? Number((temp / 1000).toFixed(2)) : null;
     } catch {
         return null;
     }
 };
 
-const getCpuTemperatureC = async () => {
-    try {
-        if (process.platform === 'win32') {
-            const { stdout } = await execAsync('powershell -NoProfile -Command "(Get-CimInstance MSAcpi_ThermalZoneTemperature | Select-Object -First 1 -ExpandProperty CurrentTemperature)"');
-            const raw = Number(String(stdout).trim().split(/\s+/)[0]);
-            if (!Number.isFinite(raw) || raw <= 0) return null;
-            return Number(((raw / 10) - 273.15).toFixed(2));
-        }
+// Windows gives these two figures only through PowerShell, which takes seconds to start. So one PowerShell reads
+// both in the background, at most once a minute, and every request gets the last reading (null until there is one).
+// Windows shows the temperature only to a server that runs with administrator rights.
+const WINDOWS_READ_EVERY_MS = 60 * 1000;
+const WINDOWS_READ_SCRIPT = `
+    $ErrorActionPreference = 'SilentlyContinue'
+    $memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+    $zone = Get-CimInstance -Namespace root/wmi MSAcpi_ThermalZoneTemperature | Select-Object -First 1
+    "cache=$($memory.CacheBytes)"
+    "temperature=$($zone.CurrentTemperature)"`;
+const windowsReading = { startedAt: 0, cpuTempC: null, cacheMB: null };
 
-        const thermalRaw = await fs.readFile('/sys/class/thermal/thermal_zone0/temp', 'utf8');
-        const temp = Number(String(thermalRaw).trim());
-        if (!Number.isFinite(temp) || temp <= 0) return null;
-        return Number((temp / 1000).toFixed(2));
-    } catch {
-        return null;
+const refreshWindowsReading = async () => {
+    if (Date.now() - windowsReading.startedAt < WINDOWS_READ_EVERY_MS) return;
+    windowsReading.startedAt = Date.now();
+    let text = '';
+    try {
+        const args = ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_READ_SCRIPT];
+        text = (await execFileAsync('powershell', args, { windowsHide: true, timeout: WINDOWS_READ_EVERY_MS / 2 })).stdout;
+    } catch (error) {
+        console.warn('[system] PowerShell could not read the memory cache and temperature:', error.message);
     }
+    const read = (name) => Number(text.match(new RegExp(`^${name}=(\\d+)`, 'm'))?.[1]) || null;
+    const cacheBytes = read('cache');
+    const tenthsOfKelvin = read('temperature');
+    windowsReading.cacheMB = cacheBytes && Number((cacheBytes / 1024 / 1024).toFixed(2));
+    windowsReading.cpuTempC = tenthsOfKelvin && Number((tenthsOfKelvin / 10 - 273.15).toFixed(2));
+};
+
+const getCacheAndTemperature = async () => {
+    if (process.platform === 'win32') {
+        refreshWindowsReading(); // not awaited: the next request gets the new reading
+        return windowsReading;
+    }
+    const [cacheMB, cpuTempC] = await Promise.all([readLinuxCachedMemoryMB(), readLinuxCpuTemperatureC()]);
+    return { cacheMB, cpuTempC };
+};
+
+// How busy the processor is, in percent, measured over a quarter of a second.
+const getCpuUsagePercent = async () => {
+    const measure = () => os.cpus().reduce((sum, { times }) => ({
+        idle: sum.idle + times.idle,
+        total: sum.total + times.user + times.nice + times.sys + times.idle + times.irq
+    }), { idle: 0, total: 0 });
+    const before = measure();
+    await new Promise((resolve) => { setTimeout(resolve, 250); });
+    const after = measure();
+    const total = after.total - before.total;
+    return total > 0 ? Number(((1 - (after.idle - before.idle) / total) * 100).toFixed(2)) : 0;
 };
 
 const checkTargetHealth = async (target) => {
@@ -252,24 +280,20 @@ export const getStats = async (req, res) => {
 
 export const getRealtimeStats = async (req, res) => {
     try {
-        const cpuLoad = await new Promise((resolve) => {
-            osUtils.cpuUsage((v) => resolve(v));
-        });
-
         const totalMemBytes = os.totalmem();
         const freeMemBytes = os.freemem();
         const usedMemBytes = totalMemBytes - freeMemBytes;
-        const [cpuTempC, cacheMemoryMB] = await Promise.all([getCpuTemperatureC(), getCacheMemoryMB()]);
+        const [cpuUsage, { cpuTempC, cacheMB }] = await Promise.all([getCpuUsagePercent(), getCacheAndTemperature()]);
 
         res.json({
-            cpuUsage: Number((Number(cpuLoad) * 100).toFixed(2)),
+            cpuUsage,
             cpuTempC,
             ram: {
                 totalGB: Number((totalMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 usedGB: Number((usedMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 freeGB: Number((freeMemBytes / 1024 / 1024 / 1024).toFixed(2)),
                 usagePercent: Number(((usedMemBytes / totalMemBytes) * 100).toFixed(2)),
-                cacheMB: cacheMemoryMB
+                cacheMB
             },
             uptimeSec: os.uptime(),
             platform: os.platform(),

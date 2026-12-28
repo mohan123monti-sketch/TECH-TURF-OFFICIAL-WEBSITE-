@@ -709,6 +709,10 @@ async function run() {
         effect: 'GET /api/admin/integration/test-table/:tableName puts the address text straight into a database query. Only admins can call it, but a plain admin can use it to work out data they are not allowed to see, such as the super-admin\'s password hash, one character at a time.' });
     for (const u of ['dashboard-data', 'system-status', 'system-logs']) await expect(`GET /api/admin/integration/${u}`, 200, call('GET', `/api/admin/integration/${u}`, { token: admin }));
     for (const u of ['admin-panel-urls', 'metrics', 'events', 'stats', 'realtime-stats', 'service-health', 'preset-commands', 'pm2-list', 'logs']) await expect(`GET /api/system/${u}`, 200, call('GET', `/api/system/${u}`, { token: admin }));
+    const SLOW = { level: 'Medium', title: 'The live server figures take seconds to answer', effect: 'The Ops Center page asks for them every 5 seconds, so slow answers pile up while it is open.' };
+    const figures = () => call('GET', '/api/system/realtime-stats', { token: admin });
+    await expect('Live server figures answer within 1.5 seconds', 200, figures(), SLOW, (d, r) => (r.ms < 1500 ? true : `took ${(r.ms / 1000).toFixed(1)} s`));
+    await expect('Live server figures are measured', 200, figures(), null, (d) => d.cpuUsage >= 0 && d.cpuUsage <= 100 && Math.abs(d.ram.totalGB - os.totalmem() / 2 ** 30) < 0.1 && d.ram.usagePercent > 0);
     await expect('Add a metric', 201, call('POST', '/api/system/metrics', { token: admin, body: { name: 'cpu', value: 1 } }));
     await expect('Add a system event', 201, call('POST', '/api/system/events', { token: admin, body: { type: 'info', title: 'Test' } }));
     await expect('Update an admin panel link', 200, call('POST', '/api/system/admin-panel-urls', { token: admin, body: { key: 'test', url: 'http://localhost' } }));
@@ -821,6 +825,14 @@ async function run() {
     check('Form flooding is blocked', limited > 0, 'never blocked');
 
     section('Stability');
+    if (process.platform === 'win32') { // read in the background since the first request for the figures
+        let cacheMB = null;
+        for (let i = 0; i < 40 && cacheMB === null; i++) {
+            cacheMB = (await call('GET', '/api/system/realtime-stats', { token: admin })).data?.ram?.cacheMB ?? null;
+            if (cacheMB === null) await new Promise((r) => setTimeout(r, 250));
+        }
+        check('The memory cache figure follows once Windows has read it', cacheMB > 0, 'still empty after 20 seconds');
+    }
     check('The server never crashed or logged an uncaught error', main.exited === null && !/unhandled rejection|uncaught/i.test(main.log), main.log.match(/.*(unhandled rejection|uncaught).*/i)?.[0] || 'server stopped');
 }
 
